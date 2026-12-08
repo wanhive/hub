@@ -101,10 +101,10 @@ private:
 	uint64_t successors[SUCCESSOR_LIST_LEN];
 	//-----------------------------------------------------------------
 	struct {
-		unsigned long long nodes[16];
-		int connection;
-		unsigned int period;
-		unsigned int delay;
+		unsigned long long nodes[16] { };
+		int connection { -1 };
+		unsigned int period { };
+		unsigned int delay { };
 	} ctx;
 };
 

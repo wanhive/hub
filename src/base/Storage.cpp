@@ -153,8 +153,7 @@ void Storage::fill(int fd, size_t size, unsigned char c) {
 
 void Storage::createDirectory(const char *path) {
 	if (path && path[0]) {
-		char tmp[PATH_MAX];
-		memset(tmp, 0, sizeof(tmp));
+		char tmp[PATH_MAX] { };
 		strncpy(tmp, path, (sizeof(tmp) - 1));
 		if (!_createDirectory(tmp)) {
 			throw SystemException();
@@ -206,9 +205,8 @@ int Storage::testLink(const char *path) noexcept {
 
 char* Storage::expand(const char *path) noexcept {
 	if (path) {
-		char *buffer = nullptr;
-		wordexp_t p;
-		memset(&p, 0, sizeof(p));
+		char *buffer { };
+		wordexp_t p { };
 		if (wordexp(path, &p, WRDE_NOCMD) == 0) {
 			char **w = p.we_wordv;
 			//Take the first one
@@ -225,8 +223,7 @@ char* Storage::expand(const char *path) noexcept {
 
 bool Storage::createDirectoryForFile(const char *path) noexcept {
 	if (path && path[0]) {
-		char tmp[PATH_MAX];
-		memset(tmp, 0, sizeof(tmp));
+		char tmp[PATH_MAX] { };
 		strncpy(tmp, path, (sizeof(tmp) - 1));
 		Twiddler::stripLast(tmp, PATH_SEPARATOR);
 		return _createDirectory(tmp);

@@ -12,12 +12,11 @@
 
 #include "SignalSet.h"
 #include "SystemException.h"
-#include <cstring>
 
 namespace wanhive {
 
 SignalSet::SignalSet() noexcept {
-	memset(&_set, 0, sizeof(_set));
+
 }
 
 SignalSet::SignalSet(bool fill) {

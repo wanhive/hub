@@ -14,7 +14,6 @@
 #include "SystemException.h"
 #include "../common/Exception.h"
 #include <cstdio>
-#include <cstring>
 #include <sys/sysmacros.h>
 
 namespace wanhive {
@@ -173,7 +172,7 @@ void FStat::read(int dirfd, const char *path, int flags) {
 }
 
 void FStat::clear() noexcept {
-	memset(&_stat, 0, sizeof(_stat));
+	_stat = { };
 }
 
 } /* namespace wanhive */

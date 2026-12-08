@@ -942,9 +942,9 @@ void Hub::dropped(unsigned int bytes) noexcept {
 
 void Hub::clear() noexcept {
 	running = 0;
-	memset(&traffic, 0, sizeof(traffic));
-	memset(&prime, 0, sizeof(prime));
-	memset(&ctx, 0, sizeof(ctx));
+	traffic = { };
+	prime = { };
+	ctx = { };
 }
 
 int Hub::recycle(Watcher *w, void *arg) noexcept {

@@ -713,8 +713,7 @@ void Agent::clearIdentifiers() noexcept {
 }
 
 void Agent::clear() noexcept {
-	memset(&ctx, 0, sizeof(ctx));
-
+	ctx = { };
 	clearIdentifiers();
 	boot.auth = nullptr;
 	boot.node = nullptr;

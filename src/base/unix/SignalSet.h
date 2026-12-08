@@ -102,7 +102,7 @@ public:
 	 */
 	static bool test(const sigset_t &set, int signum);
 private:
-	sigset_t _set;
+	sigset_t _set { };
 };
 
 } /* namespace wanhive */

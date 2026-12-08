@@ -30,11 +30,10 @@ const char KEY_VALUE_REGEX[] = "%31[^= ] = %223[^\n]";
 namespace wanhive {
 
 Options::Options() noexcept {
-	memset(&data, 0, sizeof(data));
+
 }
 
 Options::Options(const char *filename) {
-	memset(&data, 0, sizeof(data));
 	if (!load(filename)) {
 		clear();
 		throw Exception(EX_OPERATION);
@@ -47,7 +46,7 @@ Options::~Options() {
 		free(data.sections[i].entries);
 	}
 	free(data.sections);
-	memset(&data, 0, sizeof(data));
+	data = { };
 }
 
 void Options::clear() noexcept {
@@ -56,18 +55,18 @@ void Options::clear() noexcept {
 		free(data.sections[i].entries);
 	}
 	free(data.sections);
-	memset(&data, 0, sizeof(data));
+	data = { };
 }
 
 bool Options::load(const char *filename, size_t *count) noexcept {
-	char buffer[MAX_LINE_LEN * 2];
-	char section[MAX_SECTION_LEN];
-	char key[MAX_KEY_LEN];
-	char value[MAX_VALUE_LEN];
+	char buffer[MAX_LINE_LEN * 2] { };
+	char section[MAX_SECTION_LEN] { };
+	char key[MAX_KEY_LEN] { };
+	char value[MAX_VALUE_LEN] { };
 
-	auto success = true;
+	auto success { true };
 	auto dirty = data.status; //Back-up
-	size_t rows = 0; //Processed rows count
+	size_t rows { }; //Processed rows count
 
 	if (Storage::testFile(filename) != 1) {
 		return false;
@@ -121,8 +120,8 @@ bool Options::load(const char *filename, size_t *count) noexcept {
 }
 
 bool Options::store(const char *filename) noexcept {
-	FILE *fp = nullptr;
-	auto success = true;
+	FILE *fp { };
+	auto success { true };
 
 	if ((fp = Storage::open(filename, "w"))) {
 		//Print sections and entries
@@ -150,8 +149,7 @@ bool Options::print(FILE *stream, const char *name) noexcept {
 	}
 
 	if (name) {
-		char tf[64];
-		memset(tf, 0, sizeof(tf));
+		char tf[64] { };
 		Timer::print(tf, sizeof(tf));
 		//Print the header
 		fprintf(stream, "#Configuration %s auto-generated on %s\n", name, tf);
@@ -180,7 +178,7 @@ bool Options::setString(const char *section, const char *option,
 		const char *value) noexcept {
 	if (section && option && value && option[0] && value[0]) {
 		// Check whether the entry already exists
-		Section *s = nullptr;
+		Section *s { };
 		auto e = findEntry(section, option, &s);
 		if (e == nullptr) {
 			if (s == nullptr) {
@@ -217,8 +215,7 @@ const char* Options::getString(const char *section, const char *option,
 
 bool Options::setNumber(const char *section, const char *option,
 		unsigned long long value) noexcept {
-	char s[128];
-	memset(s, 0, sizeof(s));
+	char s[128] { };
 	snprintf(s, 128, "%llu", value);
 	return setString(section, option, s);
 }
@@ -236,8 +233,7 @@ unsigned long long Options::getNumber(const char *section, const char *option,
 
 bool Options::setDouble(const char *section, const char *option,
 		double value) noexcept {
-	char s[128];
-	memset(s, 0, sizeof(s));
+	char s[128] { };
 	snprintf(s, 128, "%f", value);
 	return setString(section, option, s);
 }
@@ -319,7 +315,7 @@ bool Options::exists(const char *section, const char *option) const noexcept {
 
 void Options::remove(const char *section, const char *option) noexcept {
 	if (section && option && option[0]) {
-		Section *sec = nullptr;
+		Section *sec { };
 		auto entry = findEntry(section, option, &sec);
 
 		if (!sec || !entry) {
@@ -383,7 +379,7 @@ char* Options::expand(const char *path) const noexcept {
 	/*
 	 * Resolve the postfix substring succeeding the first path separator
 	 */
-	size_t i = 0; //Index of the first path separator or NUL terminator
+	size_t i { }; //Index of the first path separator or NUL terminator
 	while (orig[i] && (orig[i] != Storage::PATH_SEPARATOR)) {
 		i++;
 	}

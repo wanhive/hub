@@ -140,9 +140,9 @@ int Hosts::get(unsigned long long uid, NameInfo &ni) noexcept {
 		return -1;
 	}
 
-	int ret = 0;
-	int z;
-	memset(&ni, 0, sizeof(ni));
+	ni = { };
+	int ret { };
+	int z { };
 	SQLite::bindLongInteger(stmt.get, 1, uid);
 	if ((z = SQLite::step(stmt.get)) == SQLITE_ROW) {
 		strncpy(ni.host, (const char*) SQLite::getText(stmt.get, 0),
@@ -166,7 +166,7 @@ int Hosts::put(unsigned long long uid, const NameInfo &ni) noexcept {
 		return -1;
 	}
 
-	int ret = 0;
+	int ret { };
 	SQLite::bindLongInteger(stmt.put, 1, uid);
 	SQLite::bindText(stmt.put, 2, ni.host, strlen(ni.host),
 			SQLiteScope::STATIC);
@@ -186,7 +186,7 @@ int Hosts::remove(unsigned long long uid) noexcept {
 		return -1;
 	}
 
-	int ret = 0;
+	int ret { };
 	SQLite::bindLongInteger(stmt.remove, 1, uid);
 	if (SQLite::step(stmt.remove) != SQLITE_DONE) {
 		ret = -1;
@@ -209,8 +209,8 @@ int Hosts::list(unsigned long long uids[], unsigned int &count,
 
 	SQLite::bindInteger(stmt.list, 1, type);
 	SQLite::bindInteger(stmt.list, 2, count);
-	unsigned int x = 0;
-	int z = 0;
+	unsigned int x { };
+	int z { };
 	while ((x < count) && ((z = SQLite::step(stmt.list)) == SQLITE_ROW)) {
 		uids[x++] = SQLite::getLongInteger(stmt.list, 0);
 	}

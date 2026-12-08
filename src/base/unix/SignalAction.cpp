@@ -12,7 +12,6 @@
 
 #include "SignalAction.h"
 #include "SystemException.h"
-#include <cstring>
 
 namespace wanhive {
 
@@ -26,7 +25,7 @@ SignalAction::~SignalAction() {
 }
 
 void SignalAction::reset() noexcept {
-	::memset(&_action, 0, sizeof(_action));
+	_action = { };
 	::sigemptyset(&_action.sa_mask);
 	setHandler(SIG_DFL);
 	setFlags(0);

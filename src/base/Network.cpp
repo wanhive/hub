@@ -140,8 +140,7 @@ int Network::unixServer(const char *path, SocketAddress &sa, bool blocking) {
 		throw SystemException();
 	}
 
-	sockaddr_un local;
-	::memset(&local, 0, sizeof(local));
+	sockaddr_un local { };
 	local.sun_family = AF_UNIX;
 	::strncpy(local.sun_path, path, sizeof(local.sun_path) - 1);
 
@@ -171,8 +170,7 @@ int Network::unixConnect(const char *path, SocketAddress &sa, bool blocking) {
 		throw SystemException();
 	}
 
-	sockaddr_un remote;
-	::memset(&remote, 0, sizeof(remote));
+	sockaddr_un remote { };
 	remote.sun_family = AF_UNIX;
 	::strncpy(remote.sun_path, path, sizeof(remote.sun_path) - 1);
 

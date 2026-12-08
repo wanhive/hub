@@ -150,8 +150,7 @@ void OverlayService::clear() noexcept {
 	controllerFailed = false;
 	initialized = false;
 	memset(successors, 0, sizeof(successors));
-	memset(&ctx, 0, sizeof(ctx));
-	ctx.connection = -1;
+	ctx = { };
 }
 
 bool OverlayService::checkNetwork() noexcept {

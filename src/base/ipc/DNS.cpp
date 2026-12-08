@@ -31,16 +31,14 @@ DNS::~DNS() {
 void DNS::lookup(const char *node, const char *service,
 		const SocketTraits *traits) {
 	clear();
-	addrinfo info, *hints;
+	addrinfo info { };
+	addrinfo *hints { };
 	if (traits) {
-		::memset(&info, 0, sizeof(info));
 		info.ai_flags = traits->flags;
 		info.ai_family = traits->domain;
 		info.ai_socktype = traits->type;
 		info.ai_protocol = traits->protocol;
 		hints = &info;
-	} else {
-		hints = nullptr;
 	}
 
 	auto s = ::getaddrinfo(node, service, hints, &result);
@@ -78,7 +76,7 @@ void DNS::getTraits(const addrinfo *info, SocketTraits &traits) noexcept {
 		traits.protocol = info->ai_protocol;
 		traits.flags = 0;
 	} else {
-		::memset(&traits, 0, sizeof(traits));
+		traits = { };
 	}
 }
 
@@ -87,7 +85,7 @@ void DNS::getAddress(const addrinfo *info, SocketAddress &sa) noexcept {
 		::memcpy(&sa.address, info->ai_addr, info->ai_addrlen);
 		sa.length = info->ai_addrlen;
 	} else {
-		::memset(&sa, 0, sizeof(sa));
+		sa = { };
 	}
 }
 

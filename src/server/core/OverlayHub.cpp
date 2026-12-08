@@ -1434,11 +1434,9 @@ int OverlayHub::reapClient(Watcher *w, void *arg) noexcept {
 void OverlayHub::clear() noexcept {
 	worker.header.clear();
 	worker.id = getUid();
-
-	memset(&ctx, 0, sizeof(ctx));
-	memset(&nodes, 0, sizeof(nodes));
+	ctx = { };
+	nodes = { };
 	memset(sessions, 0, sizeof(sessions));
-
 	topics.clear();
 }
 

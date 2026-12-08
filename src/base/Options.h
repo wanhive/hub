@@ -253,7 +253,7 @@ private:
 		unsigned int capacity;
 		//Array of "nSections" elements
 		Section *sections;
-	} data;
+	} data { };
 };
 
 } /* namespace wanhive */
