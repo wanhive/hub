@@ -167,12 +167,20 @@ public:
 	 * @throw
 	 */
 	static void resize(T *&p, size_t count) noexcept (NOTHROW) {
+		if (!count) {
+			::free(p);
+			p = nullptr;
+			return;
+		}
 #if _DEFAULT_SOURCE
 		auto np = static_cast<T*>(::reallocarray(p, count, sizeof(T)));
 #else
-		auto np = static_cast<T*>(::realloc(p, (count * sizeof(T))));
+		T *np { };
+		if (count <= (SIZE_MAX / sizeof(T))) {
+			np = static_cast<T*>(::realloc(p, (count * sizeof(T))));
+		}
 #endif
-		if (np || !count) {
+		if (np) {
 			p = np;
 		} else if constexpr (!NOTHROW) {
 			throw Exception(EX_MEMORY);
