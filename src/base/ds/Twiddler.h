@@ -94,11 +94,27 @@ public:
 	 */
 	static unsigned long long mix(unsigned long long l) noexcept;
 	/**
+	 * SplitMix64 combine: for 64-bit integers.
+	 * @param x first input
+	 * @param y second input
+	 * @return 64-bit hash value
+	 */
+	static unsigned long long mix(unsigned long long x,
+			unsigned long long y) noexcept;
+	/**
 	 * Thomas Wang's 64-bit to 32-bit hash function.
 	 * @param l 64-bit input
 	 * @return 32-bit hash value
 	 */
 	static unsigned long hash(unsigned long long l) noexcept;
+	/**
+	 * SplitMix64 combine based 32-bit hash function.
+	 * @param x first input
+	 * @param y second input
+	 * @return 32-bit hash value
+	 */
+	static unsigned long hash(unsigned long long x,
+			unsigned long long y) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * FVN-1a hash (Fowler–Noll–Vo hash) with 64-bit output.

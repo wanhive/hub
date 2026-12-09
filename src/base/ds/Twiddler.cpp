@@ -104,7 +104,7 @@ unsigned long Twiddler::mix(unsigned long i) noexcept {
 	i = i ^ (i >> 4);
 	i = i * 2057; // i = (i + (i << 3)) + (i << 11);
 	i = i ^ (i >> 16);
-	return i;
+	return (i & 0xffffffffUL);
 }
 
 unsigned long long Twiddler::mix(unsigned long long l) noexcept {
@@ -118,6 +118,18 @@ unsigned long long Twiddler::mix(unsigned long long l) noexcept {
 	return l;
 }
 
+unsigned long long Twiddler::mix(unsigned long long x,
+		unsigned long long y) noexcept {
+	x += 0x9e3779b97f4a7c15ULL; // Prevents (0, 0) -> 0
+	x ^= x >> 30;
+	x *= 0xbf58476d1ce4e5b9ULL;
+	x ^= y;
+	x ^= x >> 27;
+	x *= 0x94d049bb133111ebULL;
+	x ^= x >> 31;
+	return x;
+}
+
 unsigned long Twiddler::hash(unsigned long long l) noexcept {
 	l = (~l) + (l << 18); // l = (l << 18) - l - 1;
 	l = l ^ (l >> 31);
@@ -126,6 +138,12 @@ unsigned long Twiddler::hash(unsigned long long l) noexcept {
 	l = l + (l << 6);
 	l = l ^ (l >> 22);
 	return static_cast<unsigned long>(l);
+}
+
+unsigned long Twiddler::hash(unsigned long long x,
+		unsigned long long y) noexcept {
+	const auto v = mix(x, y);
+	return static_cast<unsigned long>((v ^ (v >> 32)) & 0xffffffffUL);
 }
 
 unsigned long long Twiddler::FVN1aHash(const void *data,
@@ -158,7 +176,7 @@ bool Twiddler::isInRange(unsigned int value, unsigned int from,
 
 uint32_t Twiddler::mask(uint32_t word, uint32_t bitmask, bool set) noexcept {
 	//For superscalar CPUs: if (set) word |= mask; else word &= ~bitmask;
-	return ((word & ~bitmask) | (-set & bitmask));
+	return ((word & ~bitmask) | (-static_cast<uint32_t>(set) & bitmask));
 }
 
 uint32_t Twiddler::set(uint32_t word, uint32_t bitmask) noexcept {
@@ -279,7 +297,7 @@ char* Twiddler::removeWhitespace(char *s) noexcept {
 	auto j = s;
 
 	do {
-		if (!isspace(*i)) {
+		if (!isspace(static_cast<unsigned char>(*i))) {
 			*(j++) = *i;
 		}
 	} while (*(i++));
@@ -288,13 +306,14 @@ char* Twiddler::removeWhitespace(char *s) noexcept {
 }
 
 char* Twiddler::trim(char *s, unsigned int &len) noexcept {
-	for (; isspace(*s); ++s) {
+	for (; isspace(static_cast<unsigned char>(*s)); ++s) {
 		//Remove the leading white-spaces
 	}
 
 	unsigned int sl = strlen(s);
 	if (sl) {
-		for (sl = (sl - 1); sl && isspace(s[sl]); --sl) {
+		for (sl = (sl - 1); sl && isspace(static_cast<unsigned char>(s[sl]));
+				--sl) {
 			//Remove the trailing white-spaces
 			s[sl] = '\0';
 		}
