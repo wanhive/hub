@@ -41,7 +41,7 @@ struct wh_hash_fn {
 		return static_cast<unsigned int>(key >> 33 ^ key ^ key << 11);
 	}
 
-	unsigned int operator()(void *p) const noexcept {
+	unsigned int operator()(const void *p) const noexcept {
 		return operator()((unsigned long long) p);
 	}
 
@@ -77,7 +77,7 @@ struct wh_eq_fn {
 		return a == b;
 	}
 
-	bool operator()(void *a, void *b) const noexcept {
+	bool operator()(const void *a, const void *b) const noexcept {
 		return a == b;
 	}
 
@@ -106,7 +106,7 @@ struct wh_lt_fn {
 		return a < b;
 	}
 
-	bool operator()(void *a, void *b) const noexcept {
+	bool operator()(const void *a, const void *b) const noexcept {
 		return a < b;
 	}
 
@@ -124,7 +124,7 @@ struct wh_gt_fn {
 	}
 
 	bool operator()(unsigned int a, unsigned int b) const noexcept {
-		return a < b;
+		return a > b;
 	}
 
 	bool operator()(unsigned long a, unsigned long b) const noexcept {
@@ -135,7 +135,7 @@ struct wh_gt_fn {
 		return a > b;
 	}
 
-	bool operator()(void *a, void *b) const noexcept {
+	bool operator()(const void *a, const void *b) const noexcept {
 		return a > b;
 	}
 
