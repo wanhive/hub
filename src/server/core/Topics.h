@@ -17,6 +17,7 @@
 #include "../../base/ds/Twiddler.h"
 #include "../../hub/Topic.h"
 #include "../../reactor/Watcher.h"
+#include <cstdint>
 
 /*! @namespace wanhive */
 namespace wanhive {
@@ -78,7 +79,7 @@ private:
 
 	struct HFN {
 		unsigned int operator()(const Key &key) const noexcept {
-			return (Twiddler::mix((unsigned long long) key.w) + key.topic);
+			return Twiddler::hash(reinterpret_cast<uintptr_t>(key.w), key.topic);
 		}
 	};
 
