@@ -102,6 +102,12 @@ public:
 	static unsigned long long mix(unsigned long long x,
 			unsigned long long y) noexcept;
 	/**
+	 * Folds a 64-bit integer into a 32-bit integer.
+	 * @param x 64-bit input
+	 * @return 32-bit output
+	 */
+	static unsigned long fold(unsigned long long x) noexcept;
+	/**
 	 * Thomas Wang's 64-bit to 32-bit hash function.
 	 * @param l 64-bit input
 	 * @return 32-bit hash value

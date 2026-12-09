@@ -130,6 +130,10 @@ unsigned long long Twiddler::mix(unsigned long long x,
 	return x;
 }
 
+unsigned long Twiddler::fold(unsigned long long x) noexcept {
+	return static_cast<unsigned long>((x ^ (x >> 32)) & 0xffffffffUL);
+}
+
 unsigned long Twiddler::hash(unsigned long long l) noexcept {
 	l = (~l) + (l << 18); // l = (l << 18) - l - 1;
 	l = l ^ (l >> 31);
@@ -137,13 +141,12 @@ unsigned long Twiddler::hash(unsigned long long l) noexcept {
 	l = l ^ (l >> 11);
 	l = l + (l << 6);
 	l = l ^ (l >> 22);
-	return static_cast<unsigned long>(l);
+	return static_cast<unsigned long>(l & 0xffffffffUL);
 }
 
 unsigned long Twiddler::hash(unsigned long long x,
 		unsigned long long y) noexcept {
-	const auto v = mix(x, y);
-	return static_cast<unsigned long>((v ^ (v >> 32)) & 0xffffffffUL);
+	return fold(mix(x, y));
 }
 
 unsigned long long Twiddler::FVN1aHash(const void *data,
