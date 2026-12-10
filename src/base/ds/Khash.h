@@ -363,7 +363,7 @@ private:
 	}
 	//Calculate the upper bound for given capacity
 	static unsigned int calculateUpperBound(unsigned int capacity) noexcept {
-		return (unsigned int) ((capacity * LOAD_FACTOR) + 0.5);
+		return static_cast<unsigned int>(((capacity * LOAD_FACTOR) + 0.5));
 	}
 private:
 	struct Pair {
@@ -583,7 +583,7 @@ int wanhive::Khash<KEY, VALUE, ISMAP, HFN, EQFN>::resize(
 				 * back in the next iteration in similar fashion.
 				 */
 				while (true) {
-					auto i = newMask & (unsigned int) hash(key);
+					auto i = newMask & static_cast<unsigned int>(hash(key));
 					unsigned int step = 0;
 					while (!isEmpty(newFlags, i)) {
 						//Quadratic Probe
@@ -632,7 +632,7 @@ unsigned int wanhive::Khash<KEY, VALUE, ISMAP, HFN, EQFN>::get(
 		const KEY &key) const noexcept {
 	if (capacity()) {
 		auto mask = capacity() - 1;
-		auto index = mask & (unsigned int) hash(key);
+		auto index = mask & static_cast<unsigned int>(hash(key));
 		auto last = index;	//the initial position
 		unsigned int step = 0;
 		while (!isEmpty(getFlags(), index)
@@ -663,7 +663,7 @@ unsigned int wanhive::Khash<KEY, VALUE, ISMAP, HFN, EQFN>::put(const KEY &key,
 	unsigned int index;
 	{
 		auto mask = capacity() - 1;
-		auto i = mask & (unsigned int) hash(key);
+		auto i = mask & static_cast<unsigned int>(hash(key));
 		if (isEmpty(getFlags(), i)) {
 			index = i; /* for speed up */
 		} else {
