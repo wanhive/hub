@@ -48,6 +48,7 @@ size_t Stream::space() const noexcept {
 
 bool Stream::flush() noexcept {
 	out.clear();
+	clearFlags(WATCHER_OUT);
 	return true;
 }
 

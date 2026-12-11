@@ -70,7 +70,7 @@ public:
 	 */
 	ssize_t write();
 private:
-	static constexpr unsigned IO_SIZE = 256;
+	static constexpr unsigned IO_SIZE = 4096;
 	StaticCircularBuffer<unsigned char, IO_SIZE> in;
 	StaticCircularBuffer<unsigned char, IO_SIZE> out;
 };
