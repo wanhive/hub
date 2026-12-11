@@ -15,6 +15,7 @@
 #include "Exception.h"
 #include "NonCopyable.h"
 #include "reflect.h"
+#include <cstdint>
 #include <cstdlib>
 
 /*! @namespace wanhive */
