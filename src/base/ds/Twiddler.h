@@ -12,6 +12,7 @@
 
 #ifndef WH_BASE_DS_TWIDDLER_H_
 #define WH_BASE_DS_TWIDDLER_H_
+#include <cstddef>
 #include <cstdint>
 
 /*! @namespace wanhive */
@@ -128,8 +129,22 @@ public:
 	 * @param bytes input data's size in bytes
 	 * @return 64-bit hash value
 	 */
-	static unsigned long long FVN1aHash(const void *data,
-			unsigned int bytes) noexcept;
+	static unsigned long long FVN1aHash(const void *data, size_t bytes) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * CRC-16/CCITT-FALSE checksum generator.
+	 * @param data input data
+	 * @param length data length in bytes
+	 * @return 16-bit checksum
+	 */
+	static uint16_t crc16(const void *data, size_t length) noexcept;
+	/**
+	 * CRC-32/ISO-HDLC checksum generator.
+	 * @param data input data
+	 * @param length data length in bytes
+	 * @return 32-bit checksum
+	 */
+	static uint32_t crc32(const void *data, size_t length) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Interval function: checks whether the given value belongs to an open
@@ -323,7 +338,7 @@ public:
 	 * @param length number of bytes
 	 */
 	static void xorString(unsigned char *dest, const unsigned char *s1,
-			const unsigned char *s2, unsigned int length) noexcept;
+			const unsigned char *s2, size_t length) noexcept;
 	/**
 	 * Replaces the last occurrence of a character in an ASCII-string with nul
 	 * and returns that position.
@@ -345,7 +360,7 @@ public:
 	 * @param len stores trimmed string's length
 	 * @return modified input string
 	 */
-	static char* trim(char *s, unsigned int &len) noexcept;
+	static char* trim(char *s, size_t &len) noexcept;
 };
 
 } /* namespace wanhive */

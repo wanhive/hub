@@ -221,6 +221,25 @@ void Manager::runNetworkTest() noexcept {
 void Manager::runComponentsTest() noexcept {
 	//Maintaining the scopes to free up the memory immediately
 	{
+		std::cout << "\n-----CRC TEST BEGIN-----\n";
+		const char *input = "123456789";
+		auto crc16 = Twiddler::crc16(input, 9);
+		if (crc16 == 10673) {//0x29B1
+			std::cout << "CRC16 test completed without error" << std::endl;
+		} else {
+			std::cout << "CRC16 test failed" << std::endl;
+		}
+
+		auto crc32 = Twiddler::crc32(input, 9);
+		if (crc32 == 3421780262) {//0xCBF43926
+			std::cout << "CRC32 test completed without error" << std::endl;
+		} else {
+			std::cout << "CRC32 test failed" << std::endl;
+		}
+		std::cout << "\n-----CRC TEST END-----\n";
+	}
+
+	{
 		std::cout << "\n-----RING BUFFER TEST BEGIN-----\n";
 		BufferTest bt;
 		bt.test();

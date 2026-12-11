@@ -83,7 +83,7 @@ bool Options::load(const char *filename, size_t *count) noexcept {
 		rows++;
 		key[0] = '\0';
 		value[0] = '\0';
-		unsigned int eol = 0;
+		size_t eol { };
 		auto line = Twiddler::trim(buffer, eol);
 		if (line[0] == '#' || line[0] == '%' || line[0] == '!' || line[0] == ';'
 				|| line[0] == '\0') {
