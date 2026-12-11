@@ -223,19 +223,24 @@ void Manager::runComponentsTest() noexcept {
 	{
 		std::cout << "\n-----CRC TEST BEGIN-----\n";
 		const char *input = "123456789";
-		auto crc16 = Twiddler::crc16(input, 9);
-		if (crc16 == 10673) {//0x29B1
+		if (Twiddler::crc16(input, 9) == 10673) {
 			std::cout << "CRC16 test completed without error" << std::endl;
 		} else {
 			std::cout << "CRC16 test failed" << std::endl;
 		}
 
-		auto crc32 = Twiddler::crc32(input, 9);
-		if (crc32 == 3421780262) {//0xCBF43926
+		if (Twiddler::crc32(input, 9) == 3421780262) {
 			std::cout << "CRC32 test completed without error" << std::endl;
 		} else {
 			std::cout << "CRC32 test failed" << std::endl;
 		}
+
+		if (Twiddler::crc64(input, 9) == 7800480153909949255) {
+			std::cout << "CRC64 test completed without error" << std::endl;
+		} else {
+			std::cout << "CRC64 test failed" << std::endl;
+		}
+
 		std::cout << "\n-----CRC TEST END-----\n";
 	}
 

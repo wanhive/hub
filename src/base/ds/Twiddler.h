@@ -145,6 +145,13 @@ public:
 	 * @return 32-bit checksum
 	 */
 	static uint32_t crc32(const void *data, size_t length) noexcept;
+	/**
+	 * CRC-64/ECMA-182 checksum generator.
+	 * @param data input data
+	 * @param length data length in bytes
+	 * @return 64-bit checksum
+	 */
+	static uint64_t crc64(const void *data, size_t length) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Interval function: checks whether the given value belongs to an open
