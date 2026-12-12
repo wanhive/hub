@@ -162,44 +162,44 @@ public:
 	//-----------------------------------------------------------------
 	/**
 	 * Encodes raw bytes into COBS without trailing 0x0 delimiter.
-	 * @param dest output buffer
-	 * @param src input buffer
-	 * @param srcLength input size in bytes
-	 * @param destLength output buffer's capacity in bytes
+	 * @param buffer output buffer
+	 * @param source input buffer
+	 * @param input input size in bytes
+	 * @param output output buffer's capacity in bytes
 	 * @return encoded data's length in bytes, or 0 on error
 	 */
-	static size_t cobsEncode(unsigned char *dest, const void *src,
-			size_t srcLength, size_t destLength) noexcept;
+	static size_t cobsEncode(unsigned char *buffer, const void *source,
+			size_t input, size_t output) noexcept;
 	/**
 	 * Encodes raw bytes into COBS without trailing 0x0 delimiter. Produces left
 	 * aligned output.
 	 * @param buffer input and output buffer
-	 * @param srcLength input size in bytes
+	 * @param input input size in bytes
 	 * @param capacity buffer's capacity in bytes
 	 * @return encoded data's length in bytes, or 0 on error
 	 */
-	static size_t cobsEncodeLeft(unsigned char *buffer, size_t srcLength,
+	static size_t cobsEncodeLeft(unsigned char *buffer, size_t input,
 			size_t capacity) noexcept;
 	/**
 	 * Encodes raw bytes into COBS without trailing 0x0 delimiter. Produces
 	 * right aligned output.
 	 * @param buffer input and output buffer
-	 * @param srcLength input size in bytes
+	 * @param input input size in bytes
 	 * @param capacity buffer's capacity in bytes
 	 * @return start offset of the encoded frame, capacity on error
 	 */
-	static size_t cobsEncodeRight(unsigned char *buffer, size_t srcLength,
+	static size_t cobsEncodeRight(unsigned char *buffer, size_t input,
 			size_t capacity) noexcept;
 	/**
 	 * Decodes a COBS frame (excluding trailing 0x00).
-	 * @param dest output buffer
-	 * @param src input buffer
-	 * @param srcLength input size in bytes
-	 * @param destLength output buffer's capacity in bytes
+	 * @param buffer output buffer
+	 * @param source input buffer
+	 * @param input input size in bytes
+	 * @param output output buffer's capacity in bytes
 	 * @return decoded data's length in bytes (possibly 0), or 0 on error
 	 */
-	static size_t cobsDecode(void *dest, const unsigned char *src,
-			size_t srcLength, size_t destLength) noexcept;
+	static size_t cobsDecode(void *buffer, const unsigned char *source,
+			size_t input, size_t output) noexcept;
 	/**
 	 * Decodes a COBS frame (excluding trailing 0x00).
 	 * @param buffer input and output buffer

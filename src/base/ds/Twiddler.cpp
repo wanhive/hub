@@ -387,18 +387,18 @@ uint64_t Twiddler::crc64(const void *data, size_t length) noexcept {
 	return crc;
 }
 
-size_t Twiddler::cobsEncode(unsigned char *dest, const void *src,
-		size_t srcLength, size_t destLength) noexcept {
-	if (srcLength > MAX_COBS_SRC_LENGTH) {
+size_t Twiddler::cobsEncode(unsigned char *buffer, const void *source,
+		size_t input, size_t output) noexcept {
+	if (input > MAX_COBS_SRC_LENGTH) {
 		return 0;
 	}
 
-	const auto cap = srcLength + (srcLength / 254) + 1;
-	if (!dest || (destLength < cap)) {
-		return destLength ? 0 : cap;
+	const auto cap = input + (input / 254) + 1;
+	if (!buffer || (output < cap)) {
+		return output ? 0 : cap;
 	}
 
-	if (!src && (srcLength > 0)) {
+	if (!source && (input > 0)) {
 		return 0;
 	}
 
@@ -407,40 +407,40 @@ size_t Twiddler::cobsEncode(unsigned char *dest, const void *src,
 	size_t codeIndex { 0 };
 	unsigned char code { 1 };
 
-	auto data = static_cast<const unsigned char*>(src);
-	while (readIndex < srcLength) {
+	auto data = static_cast<const unsigned char*>(source);
+	while (readIndex < input) {
 		if (data[readIndex] == 0) {
-			dest[codeIndex] = code;
+			buffer[codeIndex] = code;
 			code = 1;
 			codeIndex = writeIndex++;
 			readIndex++;
 		} else {
-			dest[writeIndex++] = data[readIndex++];
+			buffer[writeIndex++] = data[readIndex++];
 			if (++code == 0xFF) {
-				dest[codeIndex] = code;
+				buffer[codeIndex] = code;
 				code = 1;
 				codeIndex = writeIndex++;
 			}
 		}
 	}
-	dest[codeIndex] = code;
+	buffer[codeIndex] = code;
 	return writeIndex;
 }
 
-size_t Twiddler::cobsEncodeLeft(unsigned char *buffer, size_t srcLength,
+size_t Twiddler::cobsEncodeLeft(unsigned char *buffer, size_t input,
 		size_t capacity) noexcept {
-	if (srcLength > MAX_COBS_SRC_LENGTH) {
+	if (input > MAX_COBS_SRC_LENGTH) {
 		return 0;
 	}
 
-	const auto cap = srcLength + (srcLength / 254) + 1;
+	const auto cap = input + (input / 254) + 1;
 	if (!buffer || (capacity < cap)) {
 		return capacity ? 0 : cap;
 	}
 
-	const auto offset = capacity - srcLength;
-	if (srcLength > 0 && offset > 0) {
-		::memmove(buffer + offset, buffer, srcLength);
+	const auto offset = capacity - input;
+	if (input > 0 && offset > 0) {
+		::memmove(buffer + offset, buffer, input);
 	}
 
 	size_t readIndex { offset };
@@ -467,26 +467,26 @@ size_t Twiddler::cobsEncodeLeft(unsigned char *buffer, size_t srcLength,
 	return writeIndex;
 }
 
-size_t Twiddler::cobsEncodeRight(unsigned char *buffer, size_t srcLength,
+size_t Twiddler::cobsEncodeRight(unsigned char *buffer, size_t input,
 		size_t capacity) noexcept {
-	if (srcLength > MAX_COBS_SRC_LENGTH) {
+	if (input > MAX_COBS_SRC_LENGTH) {
 		return capacity;
 	}
 
-	const auto cap = srcLength + (srcLength / 254) + 1;
+	const auto cap = input + (input / 254) + 1;
 	if (!buffer || (capacity < cap)) {
 		return capacity ? capacity : cap;
 	}
 
 	size_t writeIndex { capacity };
-	if (srcLength == 0) {
+	if (input == 0) {
 		buffer[--writeIndex] = 0x01;
 		return writeIndex;
 	}
 
 	// Count the full length of the final non-zero run back to the last 0x00 (or start)
 	size_t trailing { 0 };
-	for (size_t i = srcLength; i > 0; --i) {
+	for (size_t i = input; i > 0; --i) {
 		if (buffer[i - 1] == 0) {
 			break;
 		}
@@ -496,7 +496,7 @@ size_t Twiddler::cobsEncodeRight(unsigned char *buffer, size_t srcLength,
 		buffer[--writeIndex] = 0x01;
 	}
 
-	size_t readIndex { srcLength };
+	size_t readIndex { input };
 	unsigned char code { 1 };
 
 	while (readIndex > 0) {
@@ -516,31 +516,31 @@ size_t Twiddler::cobsEncodeRight(unsigned char *buffer, size_t srcLength,
 	return writeIndex;
 }
 
-size_t Twiddler::cobsDecode(void *dest, const unsigned char *src,
-		size_t srcLength, size_t destLength) noexcept {
-	if (!dest || !src || (srcLength == 0) || (destLength < (srcLength - 1))) {
+size_t Twiddler::cobsDecode(void *buffer, const unsigned char *source,
+		size_t input, size_t output) noexcept {
+	if (!buffer || !source || (input == 0) || (output < (input - 1))) {
 		return 0;
 	}
 
 	size_t readIndex { 0 };
 	size_t writeIndex { 0 };
 
-	auto decoded = static_cast<unsigned char*>(dest);
-	while (readIndex < srcLength) {
-		const uint8_t code = src[readIndex];
-		if ((code == 0) || ((readIndex + code) > (srcLength + 1))) {
+	auto decoded = static_cast<unsigned char*>(buffer);
+	while (readIndex < input) {
+		const uint8_t code = source[readIndex];
+		if ((code == 0) || ((readIndex + code) > (input + 1))) {
 			return 0;
 		}
 		readIndex++;
 
 		for (uint8_t i = 1; i < code; ++i) {
-			if ((src[readIndex] == 0) || (writeIndex >= destLength)) {
+			if ((source[readIndex] == 0) || (writeIndex >= output)) {
 				return 0;
 			}
-			decoded[writeIndex++] = src[readIndex++];
+			decoded[writeIndex++] = source[readIndex++];
 		}
-		if ((code < 0xFF) && (readIndex < srcLength)) {
-			if (writeIndex >= destLength) {
+		if ((code < 0xFF) && (readIndex < input)) {
+			if (writeIndex >= output) {
 				return 0;
 			}
 			decoded[writeIndex++] = 0;
