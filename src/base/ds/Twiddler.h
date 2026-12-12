@@ -161,6 +161,54 @@ public:
 	static uint64_t crc64(const void *data, size_t length) noexcept;
 	//-----------------------------------------------------------------
 	/**
+	 * Encodes raw bytes into COBS without trailing 0x0 delimiter.
+	 * @param dest output buffer
+	 * @param src input buffer
+	 * @param srcLength input size in bytes
+	 * @param destLength output buffer's capacity in bytes
+	 * @return encoded data's length in bytes, or 0 on error
+	 */
+	static size_t cobsEncode(unsigned char *dest, const void *src,
+			size_t srcLength, size_t destLength) noexcept;
+	/**
+	 * Encodes raw bytes into COBS without trailing 0x0 delimiter. Produces left
+	 * aligned output.
+	 * @param buffer input and output buffer
+	 * @param srcLength input size in bytes
+	 * @param capacity buffer's capacity in bytes
+	 * @return encoded data's length in bytes, or 0 on error
+	 */
+	static size_t cobsEncodeLeft(unsigned char *buffer, size_t srcLength,
+			size_t capacity) noexcept;
+	/**
+	 * Encodes raw bytes into COBS without trailing 0x0 delimiter. Produces
+	 * right aligned output.
+	 * @param buffer input and output buffer
+	 * @param srcLength input size in bytes
+	 * @param capacity buffer's capacity in bytes
+	 * @return start offset of the encoded frame, capacity on error
+	 */
+	static size_t cobsEncodeRight(unsigned char *buffer, size_t srcLength,
+			size_t capacity) noexcept;
+	/**
+	 * Decodes a COBS frame (excluding trailing 0x00).
+	 * @param dest output buffer
+	 * @param src input buffer
+	 * @param srcLength input size in bytes
+	 * @param destLength output buffer's capacity in bytes
+	 * @return decoded data's length in bytes (possibly 0), or 0 on error
+	 */
+	static size_t cobsDecode(void *dest, const unsigned char *src,
+			size_t srcLength, size_t destLength) noexcept;
+	/**
+	 * Decodes a COBS frame (excluding trailing 0x00).
+	 * @param buffer input and output buffer
+	 * @param length input size in bytes
+	 * @return decoded data's length in bytes (possibly 0), or 0 on error
+	 */
+	static size_t cobsDecode(unsigned char *buffer, size_t length) noexcept;
+	//-----------------------------------------------------------------
+	/**
 	 * Interval function: checks whether the given value belongs to an open
 	 * circular interval.
 	 * @param value input value
