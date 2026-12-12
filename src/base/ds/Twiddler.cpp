@@ -328,7 +328,16 @@ unsigned long Twiddler::hash(unsigned long long x,
 	return fold(mix(x, y));
 }
 
-unsigned long long Twiddler::FVN1aHash(const void *data, size_t bytes) noexcept {
+unsigned long Twiddler::FNV1a32(const void *data, size_t bytes) noexcept {
+	auto p = static_cast<const unsigned char*>(data);
+	auto hash = 2166136261UL;
+	for (size_t i = 0; data && (i < bytes); ++i) {
+		hash = 16777619UL * (hash ^ p[i]);
+	}
+	return (hash & 0xffffffffUL);
+}
+
+unsigned long long Twiddler::FNV1a64(const void *data, size_t bytes) noexcept {
 	auto p = static_cast<const unsigned char*>(data);
 	auto hash = 14695981039346656037ULL;
 	for (size_t i = 0; data && (i < bytes); ++i) {

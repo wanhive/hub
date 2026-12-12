@@ -124,12 +124,19 @@ public:
 			unsigned long long y) noexcept;
 	//-----------------------------------------------------------------
 	/**
-	 * FVN-1a hash (Fowler–Noll–Vo hash) with 64-bit output.
+	 * FNV-1a hash (Fowler–Noll–Vo hash) with 32-bit output.
+	 * @param data input data
+	 * @param bytes input data's size in bytes
+	 * @return 32-bit hash value
+	 */
+	static unsigned long FNV1a32(const void *data, size_t bytes) noexcept;
+	/**
+	 * FNV-1a hash (Fowler–Noll–Vo hash) with 64-bit output.
 	 * @param data input data
 	 * @param bytes input data's size in bytes
 	 * @return 64-bit hash value
 	 */
-	static unsigned long long FVN1aHash(const void *data, size_t bytes) noexcept;
+	static unsigned long long FNV1a64(const void *data, size_t bytes) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * CRC-16/CCITT-FALSE checksum generator.

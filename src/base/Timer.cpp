@@ -105,7 +105,7 @@ size_t Timer::print(double timestamp, char *buffer, size_t size) noexcept {
 unsigned long long Timer::seed() noexcept {
 	Time t(CLOCK_MONOTONIC); //Cannot fail
 	decltype(auto) ts = t.get();
-	return Twiddler::FVN1aHash(&ts, sizeof(ts));
+	return Twiddler::FNV1a64(&ts, sizeof(ts));
 }
 
 unsigned long long Timer::currentTime() noexcept {
