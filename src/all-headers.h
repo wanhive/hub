@@ -111,6 +111,7 @@
 #include "hub/Alarm.h"
 #include "hub/DynamicHub.h"
 #include "hub/Event.h"
+#include "hub/Framer.h"
 #include "hub/Hub.h"
 #include "hub/HubInfo.h"
 #include "hub/Identity.h"
