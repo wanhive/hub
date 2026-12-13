@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Consistent Overhead Byte Stuffing (COBS) encoder and decoder.
+- 64-bit and 32-bit variants of FNV-1a hash.
+- CRC16, CRC32, and CRC64 checksum calculators.
+- **Framer** class for encoding and decoding COBS-framed packets with CRC-16 validation.
+- **NOTICE** file to document the third-party attributions.
+
+### Changed
+
+- Increase **Stream** watcher's IO buffer size from 256 bytes to 4K bytes.
+
+### Fixed
+
+- Hash table's default functors.
+
 ## [20.0.0] - 2026-11-25
 
 ### Added
