@@ -56,8 +56,9 @@ public:
 	void receive(Source<unsigned char> &source) noexcept;
 	/**
 	 * Resets the internal receive buffer and re-synchronization state.
+	 * @param sync true to synchronize, false otherwise
 	 */
-	void reset() noexcept;
+	void reset(bool sync = false) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Gets the maximum encoded length including the 0x00 delimiter for
@@ -74,7 +75,8 @@ public:
 	 */
 	static size_t decodedLength(size_t original) noexcept;
 private:
-	void process() noexcept;
+	void receive(unsigned char byte) noexcept;
+	void decode() noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Callback invoked when a valid packet is received.

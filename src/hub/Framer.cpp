@@ -60,26 +60,13 @@ bool Framer::send(Sink<unsigned char> &sink, const Unit &unit) noexcept {
 void Framer::receive(Source<unsigned char> &source) noexcept {
 	unsigned char byte { };
 	while (source.emit(byte)) {
-		if (byte == 0x00) {
-			if (!discard && (received > 0)) {
-				process();
-			}
-			received = 0;
-			discard = false;
-		} else if (!discard) {
-			if (received < (sizeof(in) - 1)) {
-				in[received++] = byte;
-			} else {
-				discard = true;
-				received = 0;
-			}
-		}
+		receive(byte);
 	}
 }
 
-void Framer::reset() noexcept {
+void Framer::reset(bool sync) noexcept {
 	received = 0;
-	discard = false;
+	discard = sync;
 }
 
 size_t Framer::encodedLength(size_t original) noexcept {
@@ -91,7 +78,22 @@ size_t Framer::decodedLength(size_t original) noexcept {
 	return original ? (original - 1) : 0;
 }
 
-void Framer::process() noexcept {
+void Framer::receive(unsigned char byte) noexcept {
+	if (byte == 0x00) {
+		if (!discard && (received > 0)) {
+			decode();
+		}
+		reset(false);
+	} else if (!discard) {
+		if (received < (sizeof(in) - 1)) {
+			in[received++] = byte;
+		} else {
+			reset(true);
+		}
+	}
+}
+
+void Framer::decode() noexcept {
 	auto bytes = Twiddler::cobsDecode(in, received);
 	// Minimum valid decoded frame: meta(2) + payload(0) + CRC16(2)
 	if ((bytes < 4) || (bytes > MAX_RAW)) {
