@@ -345,6 +345,42 @@ ssize_t Socket::secureRead() {
 	return nRecv;
 }
 
+ssize_t Socket::sslRead(void *buf, size_t count) {
+	if (!secure.ssl || !buf || !count) {
+		throw Exception(EX_ARGUMENT);
+	}
+
+	auto bytes = SSL_read(secure.ssl, buf, count);
+	if (bytes > 0) {
+		if (secure.callRead) {
+			secure.callRead = false;
+			setEvents(IO_READ);
+			updateOutFlag();
+		}
+		return bytes;
+	}
+
+	switch (SSL_get_error(secure.ssl, bytes)) {
+	case SSL_ERROR_WANT_READ:
+		clearEvents(IO_READ);
+		return 0;
+	case SSL_ERROR_WANT_WRITE:
+		clearEvents(IO_WR);
+		setFlags(WATCHER_OUT);
+		secure.callRead = true;
+		return 0;
+	case SSL_ERROR_ZERO_RETURN:
+		return -1;
+	case SSL_ERROR_SYSCALL:
+		if (errno != 0) {
+			throw SystemException();
+		}
+		return -1;
+	default:
+		throw Exception(EX_SECURITY);
+	}
+}
+
 ssize_t Socket::secureWrite() {
 	if (!handshake()) {
 		return 0;
@@ -379,6 +415,41 @@ ssize_t Socket::secureWrite() {
 		// Nothing queued up
 		updateOutFlag();
 		return 0;
+	}
+}
+
+ssize_t Socket::sslWrite(const void *buf, size_t count) {
+	if (!secure.ssl || !buf || !count) {
+		throw Exception(EX_ARGUMENT);
+	}
+
+	auto bytes = SSL_write(secure.ssl, buf, count);
+	if (bytes > 0) {
+		if (secure.callWrite) {
+			clearEvents(IO_READ); // Clear temporary read trigger
+			setEvents(IO_WRITE);  // Restore write interest
+			secure.callWrite = false;
+		}
+		return bytes;
+	}
+
+	switch (SSL_get_error(secure.ssl, bytes)) {
+	case SSL_ERROR_WANT_READ:
+		clearEvents(IO_WR); // Will restore IO_WRITE once readable
+		secure.callWrite = true;
+		return 0;
+	case SSL_ERROR_WANT_WRITE:
+		clearEvents(IO_WRITE);
+		return 0;
+	case SSL_ERROR_SYSCALL:
+		if (errno != 0) {
+			throw SystemException();
+		}
+		throw Exception(EX_RESOURCE);
+	case SSL_ERROR_ZERO_RETURN:
+		throw Exception(EX_RESOURCE);
+	default:
+		throw Exception(EX_SECURITY);
 	}
 }
 
@@ -428,93 +499,6 @@ void Socket::updateOutFlag() noexcept {
 		setFlags(WATCHER_OUT);
 	} else {
 		clearFlags(WATCHER_OUT);
-	}
-}
-
-void Socket::initSSL() {
-	if (!sslCtx || (secure.callRead && secure.callWrite)) {
-		throw Exception(EX_STATE);
-	} else if (!secure.ssl) {
-		secure.ssl = sslCtx->create(Descriptor::get(), !isType(SOCKET_PROXY));
-	} else if (secure.verified || !isType(SOCKET_PROXY)) {
-		return;
-	} else if (!SSL_is_init_finished(secure.ssl)) {
-		return;
-	} else if (SSLContext::verify(secure.ssl)) {
-		secure.verified = true;
-	} else {
-		throw Exception(EX_SECURITY);
-	}
-}
-
-ssize_t Socket::sslRead(void *buf, size_t count) {
-	if (!secure.ssl || !buf || !count) {
-		throw Exception(EX_ARGUMENT);
-	}
-
-	auto bytes = SSL_read(secure.ssl, buf, count);
-	if (bytes > 0) {
-		if (secure.callRead) {
-			secure.callRead = false;
-			setEvents(IO_READ);
-			updateOutFlag();
-		}
-		return bytes;
-	}
-
-	switch (SSL_get_error(secure.ssl, bytes)) {
-	case SSL_ERROR_WANT_READ:
-		clearEvents(IO_READ);
-		return 0;
-	case SSL_ERROR_WANT_WRITE:
-		clearEvents(IO_WR);
-		setFlags(WATCHER_OUT);
-		secure.callRead = true;
-		return 0;
-	case SSL_ERROR_ZERO_RETURN:
-		return -1;
-	case SSL_ERROR_SYSCALL:
-		if (errno != 0) {
-			throw SystemException();
-		}
-		return -1;
-	default:
-		throw Exception(EX_SECURITY);
-	}
-}
-
-ssize_t Socket::sslWrite(const void *buf, size_t count) {
-	if (!secure.ssl || !buf || !count) {
-		throw Exception(EX_ARGUMENT);
-	}
-
-	auto bytes = SSL_write(secure.ssl, buf, count);
-	if (bytes > 0) {
-		if (secure.callWrite) {
-			clearEvents(IO_READ); // Clear temporary read trigger
-			setEvents(IO_WRITE);  // Restore write interest
-			secure.callWrite = false;
-		}
-		return bytes;
-	}
-
-	switch (SSL_get_error(secure.ssl, bytes)) {
-	case SSL_ERROR_WANT_READ:
-		clearEvents(IO_WR); // Will restore IO_WRITE once readable
-		secure.callWrite = true;
-		return 0;
-	case SSL_ERROR_WANT_WRITE:
-		clearEvents(IO_WRITE);
-		return 0;
-	case SSL_ERROR_SYSCALL:
-		if (errno != 0) {
-			throw SystemException();
-		}
-		throw Exception(EX_RESOURCE);
-	case SSL_ERROR_ZERO_RETURN:
-		throw Exception(EX_RESOURCE);
-	default:
-		throw Exception(EX_SECURITY);
 	}
 }
 

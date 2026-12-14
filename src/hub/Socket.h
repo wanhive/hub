@@ -165,12 +165,11 @@ private:
 	ssize_t socketRead();
 	ssize_t socketWrite();
 	ssize_t secureRead();
+	ssize_t sslRead(void *buf, size_t count);
 	ssize_t secureWrite();
+	ssize_t sslWrite(const void *buf, size_t count);
 	bool handshake();
 	void updateOutFlag() noexcept;
-	void initSSL();
-	ssize_t sslRead(void *buf, size_t count);
-	ssize_t sslWrite(const void *buf, size_t count);
 	unsigned int post() noexcept;
 	void offload(size_t bytes) noexcept;
 	void cleanup() noexcept;
