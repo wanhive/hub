@@ -185,8 +185,7 @@ protected:
 	 */
 	static unsigned int security(const EVP_PKEY *pkey) noexcept;
 	/**
-	 * Stores a key as PEM-encoded text file (private keys are created with
-	 * 0600 permissions).
+	 * Stores a key as PEM-encoded text file.
 	 * @param path PEM file's path
 	 * @param pkey public or private key
 	 * @param isPublic true for public key, false for private key
