@@ -11,8 +11,13 @@
  */
 
 #include "KeyPair.h"
+#include "CryptoUtils.h"
 #include "../Storage.h"
+#include <cstdio>
+#include <cstring>
+#include <fcntl.h>
 #include <openssl/pem.h>
+#include <unistd.h>
 
 namespace wanhive {
 
@@ -88,6 +93,14 @@ bool KeyPair::hasPublicKey() const noexcept {
 	return _public != nullptr;
 }
 
+unsigned int KeyPair::privateKeyBits() const noexcept {
+	return bits(_private);
+}
+
+unsigned int KeyPair::publicKeyBits() const noexcept {
+	return bits(_public);
+}
+
 int KeyPair::type() const noexcept {
 	return nid;
 }
@@ -152,6 +165,7 @@ EVP_PKEY* KeyPair::generate(size_t bits) const noexcept {
 		return nullptr;
 	}
 
+	CryptoUtils::clearErrors();
 	auto pkey = EVP_PKEY_Q_keygen(nullptr, nullptr, name, bits);
 
 	if (validate(pkey)) {
@@ -167,6 +181,7 @@ EVP_PKEY* KeyPair::generate(size_t bits) noexcept {
 		return nullptr;
 	}
 
+	CryptoUtils::clearErrors();
 	auto pkey = EVP_PKEY_Q_keygen(nullptr, nullptr, name, bits);
 
 	if (validate(pkey)) {
@@ -226,17 +241,30 @@ bool KeyPair::store(const char *path, EVP_PKEY *pkey, bool isPublic,
 		return false;
 	}
 
-	auto file = Storage::open(path, "w");
+	FILE *file = nullptr;
+	if (isPublic) {
+		file = Storage::open(path, "w");
+	} else {
+		auto fd = ::open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+		if (fd != -1) {
+			file = ::fdopen(fd, "w");
+			if (!file) {
+				::close(fd);
+			}
+		}
+	}
+
 	if (!file) {
 		return false;
 	}
 
+	CryptoUtils::clearErrors();
 	int ret = 0;
 	if (isPublic) {
 		ret = PEM_write_PUBKEY(file, pkey);
 	} else {
-		cipher = secret ? ((cipher ? cipher : EVP_aes_256_cbc())) : nullptr;
-		auto slen = secret ? strlen(secret) : 0;
+		cipher = secret ? (cipher ? cipher : EVP_aes_256_cbc()) : nullptr;
+		auto slen = secret ? ::strlen(secret) : 0;
 		ret = PEM_write_PrivateKey(file, pkey, cipher,
 				(const unsigned char*) secret, slen, nullptr, nullptr);
 	}
@@ -245,25 +273,27 @@ bool KeyPair::store(const char *path, EVP_PKEY *pkey, bool isPublic,
 	return (ret == 1);
 }
 
-EVP_PKEY* KeyPair::fromText(const char *key, bool isPublicKey,
+EVP_PKEY* KeyPair::fromText(const char *key, bool isPublic,
 		char *secret) noexcept {
 	if (!key) {
 		return nullptr;
 	}
 
+	CryptoUtils::clearErrors();
 	auto keybio = BIO_new_mem_buf(key, -1);
 	if (keybio == nullptr) {
 		return nullptr;
 	}
 
 	EVP_PKEY *pkey = nullptr;
-	if (isPublicKey) {
+	if (isPublic) {
 		pkey = PEM_read_bio_PUBKEY(keybio, nullptr, nullptr, nullptr);
 	} else {
 		pkey = PEM_read_bio_PrivateKey(keybio, nullptr, 0, secret);
 	}
 
-	if (!validate(pkey)) {
+	auto valid = isPublic ? isPublicKey(pkey) : isPrivateKey(pkey);
+	if (!valid) {
 		EVP_PKEY_free(pkey);
 		pkey = nullptr;
 	}
@@ -283,6 +313,7 @@ EVP_PKEY* KeyPair::fromFile(const char *path, bool isPublic,
 		return nullptr;
 	}
 
+	CryptoUtils::clearErrors();
 	EVP_PKEY *pkey = nullptr;
 	if (isPublic) {
 		pkey = PEM_read_PUBKEY(fp, nullptr, nullptr, nullptr);
@@ -290,7 +321,8 @@ EVP_PKEY* KeyPair::fromFile(const char *path, bool isPublic,
 		pkey = PEM_read_PrivateKey(fp, nullptr, 0, secret);
 	}
 
-	if (!validate(pkey)) {
+	auto valid = isPublic ? isPublicKey(pkey) : isPrivateKey(pkey);
+	if (!valid) {
 		EVP_PKEY_free(pkey);
 		pkey = nullptr;
 	}

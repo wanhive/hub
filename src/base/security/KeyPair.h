@@ -85,6 +85,17 @@ public:
 	 */
 	bool hasPublicKey() const noexcept;
 	/**
+	 * Returns the private key's cryptographic length in bits.
+	 * @return key length in bits, 0 if not loaded
+	 */
+	unsigned int privateKeyBits() const noexcept;
+	/**
+	 * Returns the public key's cryptographic length in bits.
+	 * @return key length in bits, 0 if not loaded
+	 */
+	unsigned int publicKeyBits() const noexcept;
+
+	/**
 	 * Returns the base algorithm's numeric identifier.
 	 * @return algorithm's type
 	 */
@@ -109,35 +120,35 @@ protected:
 	 */
 	bool isPublicKey(EVP_PKEY *pkey) const noexcept;
 	/**
-	 * Returns the public key.
-	 * @return public key
+	 * Returns the private key.
+	 * @return private key
 	 */
 	EVP_PKEY* getPrivateKey() const noexcept;
 	/**
-	 * Sets a new private key.
+	 * Sets a new private key (transfers ownership on success).
 	 * @param pkey private key
 	 * @return true on success, false on error
 	 */
 	bool setPrivateKey(EVP_PKEY *pkey) noexcept;
 	/**
-	 * Returns the private key.
-	 * @return private key
+	 * Returns the public key.
+	 * @return public key
 	 */
 	EVP_PKEY* getPublicKey() const noexcept;
 	/**
-	 * Sets a new public key.
+	 * Sets a new public key (transfers ownership on success).
 	 * @param pkey public key
 	 * @return true on success, false on error
 	 */
 	bool setPublicKey(EVP_PKEY *pkey) noexcept;
 	/**
-	 * generates a new asymmetric key pair.
+	 * Generates a new asymmetric key pair.
 	 * @param bits key size in bits
 	 * @return generated key, nullptr on error
 	 */
 	EVP_PKEY* generate(size_t bits = 0) const noexcept;
 	/**
-	 * generates a new asymmetric key pair and stores them. On error, the old
+	 * Generates a new asymmetric key pair and stores them. On error, the old
 	 * keys remain preserved.
 	 * @param bits key size in bits
 	 * @return generated key, nullptr on error
@@ -150,7 +161,7 @@ protected:
 	 * @param bits key size in bits
 	 * @param secret optional pass phrase for private key
 	 * @param cipher optional encryption cipher (default: AES256-CBC)
-	 *  @return true on success, false on error
+	 * @return true on success, false on error
 	 */
 	bool generate(const char *privateKey, const char *publicKey, size_t bits,
 			char *secret, const EVP_CIPHER *cipher) const noexcept;
@@ -174,7 +185,8 @@ protected:
 	 */
 	static unsigned int security(const EVP_PKEY *pkey) noexcept;
 	/**
-	 * Stores a key as PEM-encoded text file.
+	 * Stores a key as PEM-encoded text file (private keys are created with
+	 * 0600 permissions).
 	 * @param path PEM file's path
 	 * @param pkey public or private key
 	 * @param isPublic true for public key, false for private key
