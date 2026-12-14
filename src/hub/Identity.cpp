@@ -336,15 +336,21 @@ void Identity::loadKeys() {
 }
 
 void Identity::loadSSL() {
-	ssl.enabled = options.getBoolean("SSL", "enable");
-	if (!ssl.enabled) {
+	ssl.enabled = false;
+	ssl.ctx.reset();
+
+	free(paths.sslRoot);
+	paths.sslRoot = nullptr;
+	free(paths.sslCertificate);
+	paths.sslCertificate = nullptr;
+	free(paths.sslKey);
+	paths.sslKey = nullptr;
+
+	if (!options.getBoolean("SSL", "enable")) {
 		WH_LOG_WARNING("SSL/TLS disabled");
 		return;
 	}
 
-	free(paths.sslRoot);
-	free(paths.sslCertificate);
-	free(paths.sslKey);
 	paths.sslRoot = options.getPathName("SSL", "trust");
 	paths.sslCertificate = options.getPathName("SSL", "certificate");
 	paths.sslKey = options.getPathName("SSL", "key");
@@ -352,9 +358,11 @@ void Identity::loadSSL() {
 	try {
 		ssl.ctx.setup(paths.sslCertificate, paths.sslKey);
 		ssl.ctx.trust(paths.sslRoot, nullptr);
+		ssl.enabled = true;
 		WH_LOG_INFO("SSL/TLS enabled");
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);
+		ssl.ctx.reset();
 		free(paths.sslRoot);
 		paths.sslRoot = nullptr;
 		free(paths.sslCertificate);
