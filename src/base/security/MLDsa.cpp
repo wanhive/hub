@@ -11,6 +11,8 @@
  */
 
 #include "MLDsa.h"
+#include "CryptoUtils.h"
+
 namespace {
 
 constexpr const int NIDS[] = {
@@ -71,6 +73,7 @@ bool MLDsa::generate(const char *privateKey, const char *publicKey,
 }
 
 EVP_MD_CTX* MLDsa::mdContext() noexcept {
+	CryptoUtils::clearErrors();
 	if (mdctx) {
 		EVP_MD_CTX_reset(mdctx);
 	} else {

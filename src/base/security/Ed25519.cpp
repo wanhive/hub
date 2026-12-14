@@ -11,6 +11,7 @@
  */
 
 #include "Ed25519.h"
+#include "CryptoUtils.h"
 
 namespace wanhive {
 
@@ -62,6 +63,7 @@ bool Ed25519::generate(const char *privateKey, const char *publicKey,
 }
 
 EVP_MD_CTX* Ed25519::mdContext() noexcept {
+	CryptoUtils::clearErrors();
 	if (mdctx) {
 		EVP_MD_CTX_reset(mdctx);
 	} else {

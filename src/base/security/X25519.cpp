@@ -11,6 +11,7 @@
  */
 
 #include "X25519.h"
+#include "CryptoUtils.h"
 
 namespace wanhive {
 
@@ -25,9 +26,13 @@ X25519::~X25519() {
 
 bool X25519::compute(unsigned char *data, size_t &bytes) noexcept {
 	EVP_PKEY_CTX *ctx { };
-	auto success = (ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr))
+	auto privateKey = getPrivateKey();
+	auto publicKey = getPublicKey();
+	CryptoUtils::clearErrors();
+	auto success = privateKey && publicKey
+			&& (ctx = EVP_PKEY_CTX_new(privateKey, nullptr))
 			&& (EVP_PKEY_derive_init(ctx) == 1)
-			&& (EVP_PKEY_derive_set_peer(ctx, getPublicKey()) == 1)
+			&& (EVP_PKEY_derive_set_peer(ctx, publicKey) == 1)
 			&& (EVP_PKEY_derive(ctx, data, &bytes) == 1);
 	EVP_PKEY_CTX_free(ctx);
 	return success;

@@ -11,6 +11,7 @@
  */
 
 #include "MLKem.h"
+#include "CryptoUtils.h"
 
 namespace {
 
@@ -37,7 +38,9 @@ MLKem::~MLKem() {
 bool MLKem::encapsulate(unsigned char *key, size_t &keyLength,
 		unsigned char *wrapped, size_t &wrappedLength) const noexcept {
 	EVP_PKEY_CTX *ctx { };
-	auto success = (ctx = EVP_PKEY_CTX_new(getPublicKey(), nullptr))
+	auto publicKey = getPublicKey();
+	CryptoUtils::clearErrors();
+	auto success = publicKey && (ctx = EVP_PKEY_CTX_new(publicKey, nullptr))
 			&& (EVP_PKEY_encapsulate_init(ctx, nullptr) == 1)
 			&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
 					&keyLength) == 1);
@@ -48,7 +51,9 @@ bool MLKem::encapsulate(unsigned char *key, size_t &keyLength,
 bool MLKem::decapsulate(const unsigned char *wrapped, size_t wrappedLength,
 		unsigned char *key, size_t &keyLength) const noexcept {
 	EVP_PKEY_CTX *ctx { };
-	auto success = (ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr))
+	auto privateKey = getPrivateKey();
+	CryptoUtils::clearErrors();
+	auto success = privateKey && (ctx = EVP_PKEY_CTX_new(privateKey, nullptr))
 			&& (EVP_PKEY_decapsulate_init(ctx, nullptr) == 1)
 			&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
 					wrappedLength) == 1);
