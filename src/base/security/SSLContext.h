@@ -38,6 +38,10 @@ public:
 	~SSLContext();
 	//-----------------------------------------------------------------
 	/**
+	 * Destroys the current SSL/TLS context and resets it to empty.
+	 */
+	void reset() noexcept;
+	/**
 	 * Initializes the context and loads the certificate and the private key
 	 * from PEM-encoded files.
 	 * @param certificate certificate file's path

@@ -56,6 +56,10 @@ SSLContext::~SSLContext() {
 	clear();
 }
 
+void SSLContext::reset() noexcept {
+	clear();
+}
+
 void SSLContext::setup(const char *certificate, const char *key) {
 	if (!ctx && (ctx = SSL_CTX_new(TLS_method()))) {
 		SSL_CTX_set_mode(ctx,
