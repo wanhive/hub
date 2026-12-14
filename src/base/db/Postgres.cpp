@@ -12,34 +12,25 @@
 
 #include "Postgres.h"
 #include "../common/Exception.h"
-#include <sys/select.h>
+#include <poll.h>
 #include <cerrno>
 
 namespace {
 
-auto poll(int fd, bool reading, int timeout) noexcept {
+auto test(int fd, bool reading, int timeout) noexcept {
 	if (fd < 0) {
 		return wanhive::PGHealth::BAD;
 	}
 
-	timeval tv { }, *to { };
-	if (timeout >= 0) {
-		tv.tv_sec = timeout / 1000;
-		tv.tv_usec = (timeout % 1000) * 1000;
-		to = &tv;
-	}
+	pollfd pfd { fd, static_cast<short>(reading ? POLLIN : POLLOUT), 0 };
+	auto ret = ::poll(&pfd, 1, timeout);
 
-	fd_set fdset;
-	FD_ZERO(&fdset);
-	FD_SET(fd, &fdset);
-	int ret { -1 };
-	if (reading) {
-		ret = select(fd + 1, &fdset, nullptr, nullptr, to);
-	} else {
-		ret = select(fd + 1, nullptr, &fdset, nullptr, to);
-	}
-
-	if (ret >= 0 || errno == EINTR) {
+	if (ret > 0) {
+		if (pfd.revents & (POLLERR | POLLNVAL)) {
+			return wanhive::PGHealth::BAD;
+		}
+		return wanhive::PGHealth::OK;
+	} else if (ret == 0 || errno == EINTR) {
 		return wanhive::PGHealth::OK;
 	} else {
 		return wanhive::PGHealth::BAD;
@@ -182,9 +173,9 @@ PGHealth Postgres::poll(PGconn *conn, PGPoll type, int timeout) noexcept {
 	case PGRES_POLLING_OK:
 		return PGHealth::READY;
 	case PGRES_POLLING_READING:
-		return ::poll(PQsocket(conn), true, timeout);
+		return test(PQsocket(conn), true, timeout);
 	case PGRES_POLLING_WRITING:
-		return ::poll(PQsocket(conn), false, timeout);
+		return test(PQsocket(conn), false, timeout);
 	default:
 		return PGHealth::BAD;
 	}
