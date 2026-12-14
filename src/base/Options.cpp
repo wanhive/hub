@@ -22,10 +22,10 @@
 
 namespace {
 
-const char SECTION_REGEX[] = "[ %63[A-Za-z0-9] ]";
+const char SECTION_REGEX[] = "[ %63[A-Za-z0-9_-] ]";
 const char KEY_VALUE_REGEX[] = "%31[^= ] = %223[^\n]";
 
-}  // namespace
+} // namespace
 
 namespace wanhive {
 
@@ -41,18 +41,16 @@ Options::Options(const char *filename) {
 }
 
 Options::~Options() {
-	for (unsigned int i = 0; i < data.nSections; ++i) {
-		memset(data.sections[i].entries, 0, sizeof(Entry));
-		free(data.sections[i].entries);
-	}
-	free(data.sections);
-	data = { };
+	clear();
 }
 
 void Options::clear() noexcept {
 	for (unsigned int i = 0; i < data.nSections; ++i) {
-		memset(data.sections[i].entries, 0, sizeof(Entry));
-		free(data.sections[i].entries);
+		if (data.sections[i].entries) {
+			memset(data.sections[i].entries, 0,
+					sizeof(Entry) * data.sections[i].capacity);
+			free(data.sections[i].entries);
+		}
 	}
 	free(data.sections);
 	data = { };
@@ -120,12 +118,17 @@ bool Options::load(const char *filename, size_t *count) noexcept {
 }
 
 bool Options::store(const char *filename) noexcept {
+	if (!filename) {
+		data.status = -1;
+		return false;
+	}
+
 	FILE *fp { };
 	auto success { true };
 
 	if ((fp = Storage::open(filename, "w"))) {
-		//Print sections and entries
-		success = print(fp, strrchr(filename, Storage::PATH_SEPARATOR) + 1);
+		auto base = strrchr(filename, Storage::PATH_SEPARATOR);
+		success = print(fp, base ? (base + 1) : filename);
 	} else {
 		data.status = -1;
 		return false;
@@ -196,7 +199,6 @@ bool Options::setString(const char *section, const char *option,
 	} else {
 		return false;
 	}
-
 }
 
 const char* Options::getString(const char *section, const char *option,
@@ -354,6 +356,7 @@ void Options::remove(const char *section) noexcept {
 		//If the array has become too sparse then fix it
 		if (data.capacity > 32 && data.nSections < (data.capacity >> 2)) {
 			Memory<Section>::resize(data.sections, data.nSections);
+			data.capacity = data.nSections;
 		}
 	}
 }
