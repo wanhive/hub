@@ -11,7 +11,7 @@
  */
 
 #include "Sha.h"
-#include <cstring>
+#include <openssl/crypto.h>
 
 namespace wanhive {
 
@@ -26,10 +26,9 @@ Sha::~Sha() {
 
 bool Sha::init() noexcept {
 	if (!ctx) {
-		return (ctx = EVP_MD_CTX_new()) && (EVP_DigestInit(ctx, type()) == 1);
-	} else {
-		return (EVP_DigestInit_ex(ctx, nullptr, nullptr) == 1);
+		ctx = EVP_MD_CTX_new();
 	}
+	return ctx && (EVP_DigestInit_ex(ctx, type(), nullptr) == 1);
 }
 
 bool Sha::update(const void *data, size_t bytes) noexcept {
@@ -62,7 +61,8 @@ bool Sha::verify(const void *data, size_t bytes,
 	if (digest) {
 		unsigned char md[MAX_MD_SIZE];
 		unsigned int len { };
-		return create(data, bytes, md, &len) && (memcmp(md, digest, len) == 0);
+		return create(data, bytes, md, &len)
+				&& (CRYPTO_memcmp(md, digest, len) == 0);
 	} else {
 		return false;
 	}
