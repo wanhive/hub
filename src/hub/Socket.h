@@ -166,6 +166,8 @@ private:
 	ssize_t socketWrite();
 	ssize_t secureRead();
 	ssize_t secureWrite();
+	bool handshake();
+	void updateOutFlag() noexcept;
 	void initSSL();
 	ssize_t sslRead(void *buf, size_t count);
 	ssize_t sslWrite(const void *buf, size_t count);

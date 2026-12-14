@@ -13,6 +13,29 @@
 #include "SSLContext.h"
 #include "CryptoUtils.h"
 #include "../common/Exception.h"
+#include "../unix/SystemException.h"
+#include <errno.h>
+
+namespace {
+
+void reportReadWriteError(SSL *ssl) {
+	switch (SSL_get_error(ssl, 0)) {
+	case SSL_ERROR_ZERO_RETURN:
+		throw wanhive::Exception(wanhive::EX_RESOURCE);
+	case SSL_ERROR_SYSCALL:
+		if (errno != 0) {
+			throw wanhive::SystemException();
+		}
+		throw wanhive::Exception(wanhive::EX_RESOURCE);
+	case SSL_ERROR_WANT_READ:
+	case SSL_ERROR_WANT_WRITE:
+		throw wanhive::SystemException(EAGAIN);
+	default:
+		throw wanhive::Exception(wanhive::EX_SECURITY);
+	}
+}
+
+}  // namespace
 
 namespace wanhive {
 
@@ -34,12 +57,11 @@ SSLContext::~SSLContext() {
 }
 
 void SSLContext::setup(const char *certificate, const char *key) {
-	if (!ctx && (ctx = SSL_CTX_new(SSLv23_method()))) {
-		SSL_CTX_set_mode(ctx, SSL_MODE_AUTO_RETRY);
-		SSL_CTX_set_options(ctx,
-				SSL_OP_ALL | SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3 | SSL_OP_NO_TLSv1
-						| SSL_OP_NO_TLSv1_1);
-		SSL_CTX_set_quiet_shutdown(ctx, 1);
+	if (!ctx && (ctx = SSL_CTX_new(TLS_method()))) {
+		SSL_CTX_set_mode(ctx,
+				SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+		SSL_CTX_set_options(ctx, SSL_OP_ALL);
+		SSL_CTX_set_min_proto_version(ctx, TLS1_2_VERSION);
 	}
 
 	if (!install(certificate, key)) {
@@ -56,7 +78,7 @@ void SSLContext::trust(const char *file, const char *path) {
 	} else if (SSL_CTX_set_default_verify_paths(ctx) != 1) {
 		throw Exception(EX_SECURITY);
 	} else {
-		//success
+		SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, nullptr);
 	}
 }
 
@@ -85,6 +107,7 @@ bool SSLContext::linked(const SSL *ssl) const noexcept {
 
 SSL* SSLContext::connect(int fd) {
 	auto ssl = create(fd, false);
+	CryptoUtils::clearErrors();
 	if (SSL_connect(ssl) == 1 && SSLContext::verify(ssl)) {
 		return ssl;
 	} else {
@@ -122,20 +145,19 @@ size_t SSLContext::receive(SSL *ssl, unsigned char *buf, size_t bytes) {
 		throw Exception(EX_ARGUMENT);
 	} else if (!bytes) {
 		return 0;
-	} else {
-		auto toRecv = bytes;
-		size_t index = 0;
-		ssize_t n = 0;
-		while (toRecv != 0) {
-			if ((n = SSL_read(ssl, buf + index, toRecv)) > 0) {
-				toRecv -= n;
-				index += n;
-			} else {
-				throw Exception(EX_SECURITY);
-			}
-		}
-		return (bytes - toRecv);
 	}
+
+	CryptoUtils::clearErrors();
+	size_t index = 0;
+	while (index < bytes) {
+		size_t n = 0;
+		if (SSL_read_ex(ssl, buf + index, bytes - index, &n) == 1) {
+			index += n;
+		} else {
+			reportReadWriteError(ssl);
+		}
+	}
+	return index;
 }
 
 size_t SSLContext::send(SSL *ssl, const unsigned char *buf, size_t bytes) {
@@ -143,20 +165,19 @@ size_t SSLContext::send(SSL *ssl, const unsigned char *buf, size_t bytes) {
 		throw Exception(EX_ARGUMENT);
 	} else if (!bytes) {
 		return 0;
-	} else {
-		auto toSend = bytes;
-		size_t index = 0;
-		ssize_t n = 0;
-		while (toSend != 0) {
-			if ((n = SSL_write(ssl, buf + index, toSend)) > 0) {
-				toSend -= n;
-				index += n;
-			} else {
-				throw Exception(EX_SECURITY);
-			}
-		}
-		return (bytes - toSend);
 	}
+
+	CryptoUtils::clearErrors();
+	size_t index = 0;
+	while (index < bytes) {
+		size_t n = 0;
+		if (SSL_write_ex(ssl, buf + index, bytes - index, &n) == 1) {
+			index += n;
+		} else {
+			reportReadWriteError(ssl);
+		}
+	}
+	return index;
 }
 
 SSL_CTX* SSLContext::get() const noexcept {

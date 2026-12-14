@@ -16,6 +16,7 @@
 #include "../base/ds/Twiddler.h"
 #include "../base/security/CryptoUtils.h"
 #include "../base/unix/SystemException.h"
+#include <errno.h>
 
 namespace wanhive {
 
@@ -116,6 +117,10 @@ void Socket::start() {
 }
 
 void Socket::stop() noexcept {
+	if (secure.ssl && SSL_is_init_finished(secure.ssl)) {
+		CryptoUtils::clearErrors();
+		SSLContext::shutdown(secure.ssl);
+	}
 	Network::shutdown(Descriptor::get());
 }
 
@@ -307,7 +312,9 @@ ssize_t Socket::socketWrite() {
 }
 
 ssize_t Socket::secureRead() {
-	initSSL();
+	if (!handshake()) {
+		return 0;
+	}
 
 	if (secure.callWrite) {
 		return secureWrite();
@@ -321,7 +328,13 @@ ssize_t Socket::secureRead() {
 		for (unsigned int i = 0; i < 2; i++) {
 			auto data = vector.part[i].base;
 			auto length = vector.part[i].length;
-			auto received = length ? sslRead(data, length) : 0;
+			if (!length) {
+				break;
+			}
+			auto received = sslRead(data, length);
+			if (received < 0) {
+				return nRecv ? nRecv : -1;
+			}
 			nRecv += received;
 			in.skipWrite(received);
 			if ((size_t) received != length) { //Partial read
@@ -333,7 +346,9 @@ ssize_t Socket::secureRead() {
 }
 
 ssize_t Socket::secureWrite() {
-	initSSL();
+	if (!handshake()) {
+		return 0;
+	}
 
 	if (secure.callRead) {
 		return secureRead();
@@ -347,18 +362,72 @@ ssize_t Socket::secureWrite() {
 		for (unsigned int i = 0; i < count; i++) {
 			auto data = iovecs[i].iov_base;
 			auto length = iovecs[i].iov_len;
-			auto sent = length ? sslWrite(data, length) : 0;
+			if (!length) {
+				continue;
+			}
+
+			auto sent = sslWrite(data, length);
 			nSent += sent;
-			if ((size_t) sent != length) { //Partial write
+			if ((size_t) sent != length) { // Partial write or would block
 				break;
 			}
 		}
 		offload(nSent);
+		updateOutFlag();
 		return nSent;
 	} else {
-		//Nothing queued up
-		clearFlags(WATCHER_OUT);
+		// Nothing queued up
+		updateOutFlag();
 		return 0;
+	}
+}
+
+bool Socket::handshake() {
+	if (!sslCtx) {
+		throw Exception(EX_STATE);
+	}
+	if (!secure.ssl) {
+		secure.ssl = sslCtx->create(Descriptor::get(), !isType(SOCKET_PROXY));
+	}
+	if (SSL_is_init_finished(secure.ssl)) {
+		return true;
+	}
+
+	CryptoUtils::clearErrors();
+	auto ret = SSL_do_handshake(secure.ssl);
+	if (ret == 1) {
+		if (!SSLContext::verify(secure.ssl)) {
+			throw Exception(EX_SECURITY);
+		}
+		secure.verified = true;
+		updateOutFlag();
+		return true;
+	}
+
+	switch (SSL_get_error(secure.ssl, ret)) {
+	case SSL_ERROR_WANT_READ:
+		clearEvents(IO_WR);
+		updateOutFlag();
+		return false;
+	case SSL_ERROR_WANT_WRITE:
+		clearEvents(IO_WR);
+		setFlags(WATCHER_OUT);
+		return false;
+	case SSL_ERROR_SYSCALL:
+		if (errno != 0) {
+			throw SystemException();
+		}
+		throw Exception(EX_RESOURCE);
+	default:
+		throw Exception(EX_SECURITY);
+	}
+}
+
+void Socket::updateOutFlag() noexcept {
+	if (secure.callRead || !out.isEmpty() || egress.hasSpace()) {
+		setFlags(WATCHER_OUT);
+	} else {
+		clearFlags(WATCHER_OUT);
 	}
 }
 
@@ -386,8 +455,9 @@ ssize_t Socket::sslRead(void *buf, size_t count) {
 	auto bytes = SSL_read(secure.ssl, buf, count);
 	if (bytes > 0) {
 		if (secure.callRead) {
-			setEvents(IO_READ); //Restored
 			secure.callRead = false;
+			setEvents(IO_READ);
+			updateOutFlag();
 		}
 		return bytes;
 	}
@@ -396,22 +466,20 @@ ssize_t Socket::sslRead(void *buf, size_t count) {
 	case SSL_ERROR_WANT_READ:
 		clearEvents(IO_READ);
 		return 0;
-		break;
 	case SSL_ERROR_WANT_WRITE:
-		clearEvents(IO_WR); //Will restore the read event later
+		clearEvents(IO_WR);
 		setFlags(WATCHER_OUT);
 		secure.callRead = true;
 		return 0;
-		break;
-	case SSL_ERROR_SYSCALL:
-		throw SystemException();
-		break;
 	case SSL_ERROR_ZERO_RETURN:
-		throw Exception(EX_RESOURCE);
-		break;
+		return -1;
+	case SSL_ERROR_SYSCALL:
+		if (errno != 0) {
+			throw SystemException();
+		}
+		return -1;
 	default:
 		throw Exception(EX_SECURITY);
-		break;
 	}
 }
 
@@ -423,7 +491,8 @@ ssize_t Socket::sslWrite(const void *buf, size_t count) {
 	auto bytes = SSL_write(secure.ssl, buf, count);
 	if (bytes > 0) {
 		if (secure.callWrite) {
-			setEvents(IO_WRITE); //Restored
+			clearEvents(IO_READ); // Clear temporary read trigger
+			setEvents(IO_WRITE);  // Restore write interest
 			secure.callWrite = false;
 		}
 		return bytes;
@@ -431,23 +500,21 @@ ssize_t Socket::sslWrite(const void *buf, size_t count) {
 
 	switch (SSL_get_error(secure.ssl, bytes)) {
 	case SSL_ERROR_WANT_READ:
-		clearEvents(IO_WR); //Will restore the write event later
+		clearEvents(IO_WR); // Will restore IO_WRITE once readable
 		secure.callWrite = true;
 		return 0;
-		break;
 	case SSL_ERROR_WANT_WRITE:
 		clearEvents(IO_WRITE);
 		return 0;
-		break;
 	case SSL_ERROR_SYSCALL:
-		throw SystemException();
-		break;
+		if (errno != 0) {
+			throw SystemException();
+		}
+		throw Exception(EX_RESOURCE);
 	case SSL_ERROR_ZERO_RETURN:
 		throw Exception(EX_RESOURCE);
-		break;
 	default:
 		throw Exception(EX_SECURITY);
-		break;
 	}
 }
 
