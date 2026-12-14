@@ -13,6 +13,7 @@
 #include "InstanceID.h"
 #include "Random.h"
 #include "../base/common/reflect.h"
+#include <openssl/crypto.h>
 #include <cstring>
 
 namespace wanhive {
@@ -23,7 +24,7 @@ InstanceID::InstanceID() {
 }
 
 InstanceID::~InstanceID() {
-	memset(buffer, 0, sizeof(buffer));
+	OPENSSL_cleanse(buffer, sizeof(buffer));
 }
 
 void InstanceID::generateNonce(Hash &hash, uint64_t salt, uint64_t id,
@@ -34,7 +35,7 @@ void InstanceID::generateNonce(Hash &hash, uint64_t salt, uint64_t id,
 		block[1] = id;
 		memcpy(&block[2], buffer, sizeof(buffer));
 		hash.create(block, sizeof(block), nonce);
-		memset(block, 0, sizeof(block));
+		OPENSSL_cleanse(block, sizeof(block));
 	}
 }
 
@@ -46,7 +47,7 @@ bool InstanceID::verifyNonce(Hash &hash, uint64_t salt, uint64_t id,
 		block[1] = id;
 		memcpy(&block[2], buffer, sizeof(buffer));
 		auto ret = hash.verify(nonce, block, sizeof(block));
-		memset(block, 0, sizeof(block));
+		OPENSSL_cleanse(block, sizeof(block));
 		return ret;
 	} else {
 		return false;
