@@ -20,11 +20,15 @@ namespace {
  */
 static void writeTuple(FILE *f, unsigned long long uid, const char *host,
 		const char *service) noexcept {
+	host = host ? host : "";
+	service = service ? service : "";
 	fprintf(f, "%llu\t%s\t%s\n", uid, host, service);
 }
 
 static void writeTuple(FILE *f, unsigned long long uid, const char *host,
 		const char *service, int type) noexcept {
+	host = host ? host : "";
+	service = service ? service : "";
 	fprintf(f, "%llu\t%s\t%s\t%d\n", uid, host, service, type);
 }
 
@@ -53,9 +57,9 @@ Hosts::~Hosts() {
 
 void Hosts::open(const char *path, bool readOnly) {
 	try {
+		closeStatements();
 		auto flags = readOnly ? SQLite::READ_ONLY : SQLite::RW_CREATE;
 		SQLite::open(path, flags);
-		closeStatements();
 		if (!readOnly) {
 			createTable();
 		}
@@ -81,12 +85,14 @@ void Hosts::load(const char *path) {
 		throw Exception(EX_ARGUMENT);
 	}
 
+	auto active = false;
 	try {
 		SQLite::transact(SQLiteStage::BEGIN);
+		active = true;
 		//-----------------------------------------------------------------
 		char line[2048];
 		char format[64];
-		NameInfo ni;
+		NameInfo ni { };
 		snprintf(format, sizeof(format), " %%llu %%%zus %%%zus %%d ",
 				(sizeof(ni.host) - 1), (sizeof(ni.service) - 1));
 		while (fgets(line, sizeof(line), f)) {
@@ -94,17 +100,25 @@ void Hosts::load(const char *path) {
 			ni.type = 0;
 			if (sscanf(line, format, &id, ni.host, ni.service, &ni.type) < 3) {
 				continue;
-			} else if (put(id, ni) == 0) {
-				continue;
-			} else {
-				break;
+			} else if (put(id, ni) != 0) {
+				throw Exception(EX_OPERATION);
 			}
 		}
 		Storage::close(f);
+		f = nullptr;
 		//-----------------------------------------------------------------
 		SQLite::transact(SQLiteStage::COMMIT);
+		active = false;
 	} catch (const BaseException &e) {
-		Storage::close(f);
+		if (f) {
+			Storage::close(f);
+		}
+		if (active) {
+			try {
+				SQLite::transact(SQLiteStage::ROLLBACK);
+			} catch (...) {
+			}
+		}
 		throw;
 	}
 }
@@ -145,11 +159,15 @@ int Hosts::get(unsigned long long uid, NameInfo &ni) noexcept {
 	int z { };
 	SQLite::bindLongInteger(stmt.get, 1, uid);
 	if ((z = SQLite::step(stmt.get)) == SQLITE_ROW) {
-		strncpy(ni.host, (const char*) SQLite::getText(stmt.get, 0),
-				sizeof(ni.host) - 1);
-		strncpy(ni.service, (const char*) SQLite::getText(stmt.get, 1),
-				sizeof(ni.service) - 1);
-		ni.type = SQLite::getInteger(stmt.get, 2);
+		auto host = (const char*) SQLite::getText(stmt.get, 0);
+		auto service = (const char*) SQLite::getText(stmt.get, 1);
+		if (host && service) {
+			strncpy(ni.host, host, sizeof(ni.host) - 1);
+			strncpy(ni.service, service, sizeof(ni.service) - 1);
+			ni.type = SQLite::getInteger(stmt.get, 2);
+		} else {
+			ret = -1;
+		}
 	} else if (z == SQLITE_DONE) {
 		//No record found
 		ret = 1;
