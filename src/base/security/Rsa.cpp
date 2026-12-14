@@ -110,14 +110,16 @@ bool Rsa::sign(const unsigned char *data, size_t dataLength,
 	auto ok = (EVP_DigestSignInit(mdctx, &pctx, EVP_sha256(), nullptr,
 			getPrivateKey()) == 1)
 			&& (EVP_PKEY_CTX_set_rsa_padding(pctx, RSA_PKCS1_PSS_PADDING) > 0)
-			&& (EVP_PKEY_CTX_set_rsa_pss_saltlen(pctx, RSA_PSS_SALTLEN_DIGEST) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_pss_saltlen(pctx, RSA_PSS_SALTLEN_DIGEST)
+					> 0)
 			&& (EVP_DigestSign(mdctx, nullptr, &len, data, dataLength) == 1);
 
 	if (ok) {
 		if (!signature) {
 			signatureLength = len;
 		} else if (len <= signatureLength
-				&& (EVP_DigestSign(mdctx, signature, &len, data, dataLength) == 1)) {
+				&& (EVP_DigestSign(mdctx, signature, &len, data, dataLength)
+						== 1)) {
 			signatureLength = len;
 		} else {
 			ok = false;
@@ -144,7 +146,8 @@ bool Rsa::verify(const unsigned char *data, size_t dataLength,
 	auto ok = (EVP_DigestVerifyInit(mdctx, &pctx, EVP_sha256(), nullptr,
 			getPublicKey()) == 1)
 			&& (EVP_PKEY_CTX_set_rsa_padding(pctx, RSA_PKCS1_PSS_PADDING) > 0)
-			&& (EVP_PKEY_CTX_set_rsa_pss_saltlen(pctx, RSA_PSS_SALTLEN_DIGEST) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_pss_saltlen(pctx, RSA_PSS_SALTLEN_DIGEST)
+					> 0)
 			&& (EVP_DigestVerify(mdctx, signature, signatureLength, data,
 					dataLength) == 1);
 
