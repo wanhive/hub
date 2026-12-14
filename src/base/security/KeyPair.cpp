@@ -241,19 +241,7 @@ bool KeyPair::store(const char *path, EVP_PKEY *pkey, bool isPublic,
 		return false;
 	}
 
-	FILE *file = nullptr;
-	if (isPublic) {
-		file = Storage::open(path, "w");
-	} else {
-		auto fd = ::open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-		if (fd != -1) {
-			file = ::fdopen(fd, "w");
-			if (!file) {
-				::close(fd);
-			}
-		}
-	}
-
+	auto file = Storage::open(path, "w");
 	if (!file) {
 		return false;
 	}
