@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Hash table's default functors.
+- Heap buffer overflow in the **Options** class.
+
+### Security
+
+- Discard stale SSL context.
+- Harden the public key cryptography APIs.
+- Prevent dead-store elimination of secret buffers.
 
 ## [20.0.0] - 2026-11-25
 
