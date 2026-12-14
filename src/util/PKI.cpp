@@ -32,15 +32,35 @@ PKI::~PKI() {
 
 bool PKI::setup(const char *privateKey, const char *publicKey, char *secret,
 		bool text) noexcept {
-	return rsa.setup(privateKey, publicKey, secret, text);
+	if (loadPublicKey(publicKey, text)
+			&& loadPrivateKey(privateKey, secret, text)) {
+		return true;
+	} else {
+		rsa.reset();
+		return false;
+	}
 }
 
 bool PKI::loadPrivateKey(const char *key, char *secret, bool text) noexcept {
-	return rsa.loadPrivateKey(key, secret, text);
+	if (!rsa.loadPrivateKey(key, secret, text)) {
+		return false;
+	} else if (rsa.hasPrivateKey() && rsa.privateKeyBits() != KEY_LENGTH) {
+		rsa.freePrivateKey();
+		return false;
+	} else {
+		return true;
+	}
 }
 
 bool PKI::loadPublicKey(const char *key, bool text) noexcept {
-	return rsa.loadPublicKey(key, text);
+	if (!rsa.loadPublicKey(key, text)) {
+		return false;
+	} else if (rsa.hasPublicKey() && rsa.publicKeyBits() != KEY_LENGTH) {
+		rsa.freePublicKey();
+		return false;
+	} else {
+		return true;
+	}
 }
 
 bool PKI::hasPrivateKey() const noexcept {

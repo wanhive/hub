@@ -31,8 +31,7 @@ public:
 	~Rsa();
 	//-----------------------------------------------------------------
 	/**
-	 * Encrypts a plain-text. Uses RSA_PKCS1_OAEP_PADDING (EME-OAEP as defined
-	 * in PKCS #1 v2.0).
+	 * Encrypts a plain-text using RSA_PKCS1_OAEP_PADDING (SHA-256).
 	 * @param data plain-text input
 	 * @param dataLength plain-text's size in bytes
 	 * @param encrypted output buffer for cipher-text. Set to nullptr to
@@ -44,8 +43,7 @@ public:
 	bool encrypt(const unsigned char *data, size_t dataLength,
 			unsigned char *encrypted, size_t &encryptedLength) const noexcept;
 	/**
-	 * Decrypts a cipher-text. Uses RSA_PKCS1_OAEP_PADDING (EME-OAEP as defined
-	 * in PKCS #1 v2.0).
+	 * Decrypts a cipher-text using RSA_PKCS1_OAEP_PADDING (SHA-256).
 	 * @param data cipher-text input
 	 * @param dataLength cipher-text's size in bytes
 	 * @param decrypted output buffer for plain-text. Set to nullptr to
@@ -58,7 +56,7 @@ public:
 			unsigned char *decrypted, size_t &decryptedLength) const noexcept;
 	//-----------------------------------------------------------------
 	/**
-	 * Signs (PKCS #1 v2.0 SHA-1) the given data.
+	 * Signs the given data using RSASSA-PSS with SHA-256.
 	 * @param data data for signing
 	 * @param dataLength data's size in bytes
 	 * @param signature output buffer for digital signature. Set to nullptr to
@@ -70,7 +68,7 @@ public:
 	bool sign(const unsigned char *data, size_t dataLength,
 			unsigned char *signature, size_t &signatureLength) const noexcept;
 	/**
-	 * Verifies (PKCS #1 v2.0 SHA-1) the given data.
+	 * Verifies the given data using RSASSA-PSS with SHA-256.
 	 * @param data verifiable data
 	 * @param dataLength data's size in bytes
 	 * @param signature digital signature

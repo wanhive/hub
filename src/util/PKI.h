@@ -18,7 +18,7 @@
 /*! @namespace wanhive */
 namespace wanhive {
 /**
- * Asymmetric cryptography
+ * Asymmetric cryptography (3072-bit RSA)
  */
 class PKI final: public Trust {
 public:
@@ -95,15 +95,15 @@ public:
 public:
 	/*! Key size in bits */
 	static constexpr unsigned int KEY_LENGTH = 3072;
-	/*! Size of encrypted data in bytes **/
+	/*! Size of encoded block in bytes */
 	static constexpr unsigned int ENCODING_LENGTH = (KEY_LENGTH / 8);
 	/*! Signature size in bytes */
 	static constexpr unsigned int SIGNATURE_LENGTH = ENCODING_LENGTH;
-	/*! Size of encrypted data in bytes **/
+	/*! Size of encrypted data in bytes */
 	static constexpr unsigned int ENCRYPTED_LENGTH = ENCODING_LENGTH;
-	/*! Maximum data size (bytes) which can be encrypted */
+	/*! Maximum data size (bytes) which can be encrypted (OAEP-SHA256) */
 	static constexpr unsigned int PAYLOAD_LENGTH = (ENCODING_LENGTH)
-			- ((2 * 160 / 8) + 2);
+			- ((2 * 256 / 8) + 2);
 private:
 	Rsa rsa;
 };

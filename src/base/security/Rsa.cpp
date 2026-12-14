@@ -11,7 +11,8 @@
  */
 
 #include "Rsa.h"
-#include <openssl/pem.h>
+#include "CryptoUtils.h"
+#include <openssl/rsa.h>
 
 namespace wanhive {
 
@@ -26,171 +27,129 @@ Rsa::~Rsa() {
 
 bool Rsa::encrypt(const unsigned char *data, size_t dataLength,
 		unsigned char *encrypted, size_t &encryptedLength) const noexcept {
-	if (getPublicKey() && (!dataLength || data)) {
-		auto ctx = EVP_PKEY_CTX_new(getPublicKey(), nullptr);
-		if (!ctx) {
-			return false;
-		}
-
-		if (EVP_PKEY_encrypt_init(ctx) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		//-----------------------------------------------------------------
-		//BUGFIX
-		size_t len { };
-		if (EVP_PKEY_encrypt(ctx, nullptr, &len, data, dataLength) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (!encrypted) {
-			encryptedLength = len;
-			EVP_PKEY_CTX_free(ctx);
-			return true;
-		}
-		//-----------------------------------------------------------------
-		if ((len > encryptedLength)
-				|| EVP_PKEY_encrypt(ctx, encrypted, &len, data, dataLength)
-						<= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		encryptedLength = len;
-
-		EVP_PKEY_CTX_free(ctx);
-		return true;
-	} else {
+	if (!getPublicKey() || (dataLength && !data)) {
 		return false;
 	}
 
+	CryptoUtils::clearErrors();
+	auto ctx = EVP_PKEY_CTX_new(getPublicKey(), nullptr);
+	if (!ctx) {
+		return false;
+	}
+
+	size_t len = 0;
+	auto ok = (EVP_PKEY_encrypt_init(ctx) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_oaep_md(ctx, EVP_sha256()) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_mgf1_md(ctx, EVP_sha256()) > 0)
+			&& (EVP_PKEY_encrypt(ctx, nullptr, &len, data, dataLength) > 0);
+
+	if (ok) {
+		if (!encrypted) {
+			encryptedLength = len;
+		} else if (len <= encryptedLength
+				&& (EVP_PKEY_encrypt(ctx, encrypted, &len, data, dataLength) > 0)) {
+			encryptedLength = len;
+		} else {
+			ok = false;
+		}
+	}
+
+	EVP_PKEY_CTX_free(ctx);
+	return ok;
 }
 
 bool Rsa::decrypt(const unsigned char *data, size_t dataLength,
 		unsigned char *decrypted, size_t &decryptedLength) const noexcept {
-	if (getPrivateKey() && (!dataLength || data)) {
-		auto ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr);
-		if (!ctx) {
-			return false;
-		}
-
-		if (EVP_PKEY_decrypt_init(ctx) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		auto len = decryptedLength;
-		if (EVP_PKEY_decrypt(ctx, decrypted, &len, data, dataLength) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		decryptedLength = len;
-
-		EVP_PKEY_CTX_free(ctx);
-		return true;
-	} else {
+	if (!getPrivateKey() || (dataLength && !data)) {
 		return false;
 	}
+
+	CryptoUtils::clearErrors();
+	auto ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr);
+	if (!ctx) {
+		return false;
+	}
+
+	size_t len = 0;
+	auto ok = (EVP_PKEY_decrypt_init(ctx) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_oaep_md(ctx, EVP_sha256()) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_mgf1_md(ctx, EVP_sha256()) > 0)
+			&& (EVP_PKEY_decrypt(ctx, nullptr, &len, data, dataLength) > 0);
+
+	if (ok) {
+		if (!decrypted) {
+			decryptedLength = len;
+		} else if (len <= decryptedLength
+				&& (EVP_PKEY_decrypt(ctx, decrypted, &len, data, dataLength) > 0)) {
+			decryptedLength = len;
+		} else {
+			ok = false;
+		}
+	}
+
+	EVP_PKEY_CTX_free(ctx);
+	return ok;
 }
 
 bool Rsa::sign(const unsigned char *data, size_t dataLength,
 		unsigned char *signature, size_t &signatureLength) const noexcept {
-	if (getPrivateKey() && (!dataLength || data)) {
-		unsigned char md[SHA_DIGEST_LENGTH];
-		unsigned int mdLength { };
-		auto hf = EVP_sha1();
-
-		if (EVP_Digest(data, dataLength, md, &mdLength, hf, nullptr) <= 0) {
-			return false;
-		}
-
-		auto ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr);
-		if (!ctx) {
-			return false;
-		}
-
-		if (EVP_PKEY_sign_init(ctx) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (EVP_PKEY_CTX_set_signature_md(ctx, hf) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		auto len = signatureLength;
-		if (EVP_PKEY_sign(ctx, signature, &len, md, mdLength) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		signatureLength = len;
-
-		EVP_PKEY_CTX_free(ctx);
-		return true;
-	} else {
+	if (!getPrivateKey() || (dataLength && !data)) {
 		return false;
 	}
+
+	CryptoUtils::clearErrors();
+	auto mdctx = EVP_MD_CTX_new();
+	if (!mdctx) {
+		return false;
+	}
+
+	EVP_PKEY_CTX *pctx = nullptr;
+	size_t len = 0;
+	auto ok = (EVP_DigestSignInit(mdctx, &pctx, EVP_sha256(), nullptr,
+			getPrivateKey()) == 1)
+			&& (EVP_PKEY_CTX_set_rsa_padding(pctx, RSA_PKCS1_PSS_PADDING) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_pss_saltlen(pctx, RSA_PSS_SALTLEN_DIGEST) > 0)
+			&& (EVP_DigestSign(mdctx, nullptr, &len, data, dataLength) == 1);
+
+	if (ok) {
+		if (!signature) {
+			signatureLength = len;
+		} else if (len <= signatureLength
+				&& (EVP_DigestSign(mdctx, signature, &len, data, dataLength) == 1)) {
+			signatureLength = len;
+		} else {
+			ok = false;
+		}
+	}
+
+	EVP_MD_CTX_free(mdctx);
+	return ok;
 }
 
 bool Rsa::verify(const unsigned char *data, size_t dataLength,
 		const unsigned char *signature, size_t signatureLength) const noexcept {
-	if (getPublicKey() && (!dataLength || data) && signature) {
-		unsigned char md[SHA_DIGEST_LENGTH];
-		unsigned int mdLength { };
-		auto hf = EVP_sha1();
-
-		if (EVP_Digest(data, dataLength, md, &mdLength, hf, nullptr) <= 0) {
-			return false;
-		}
-
-		auto ctx = EVP_PKEY_CTX_new(getPublicKey(), nullptr);
-		if (!ctx) {
-			return false;
-		}
-
-		if (EVP_PKEY_verify_init(ctx) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		if (EVP_PKEY_CTX_set_signature_md(ctx, hf) <= 0) {
-			EVP_PKEY_CTX_free(ctx);
-			return false;
-		}
-
-		auto ret = EVP_PKEY_verify(ctx, signature, signatureLength, md,
-				mdLength);
-
-		EVP_PKEY_CTX_free(ctx);
-		return (ret > 0);
-	} else {
+	if (!getPublicKey() || (dataLength && !data) || !signature) {
 		return false;
 	}
+
+	CryptoUtils::clearErrors();
+	auto mdctx = EVP_MD_CTX_new();
+	if (!mdctx) {
+		return false;
+	}
+
+	EVP_PKEY_CTX *pctx = nullptr;
+	auto ok = (EVP_DigestVerifyInit(mdctx, &pctx, EVP_sha256(), nullptr,
+			getPublicKey()) == 1)
+			&& (EVP_PKEY_CTX_set_rsa_padding(pctx, RSA_PKCS1_PSS_PADDING) > 0)
+			&& (EVP_PKEY_CTX_set_rsa_pss_saltlen(pctx, RSA_PSS_SALTLEN_DIGEST) > 0)
+			&& (EVP_DigestVerify(mdctx, signature, signatureLength, data,
+					dataLength) == 1);
+
+	EVP_MD_CTX_free(mdctx);
+	return ok;
 }
 
 bool Rsa::generate(const char *privateKey, const char *publicKey, size_t bits,
