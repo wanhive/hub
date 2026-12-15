@@ -880,17 +880,21 @@ bool Hub::service(Socket *socket) noexcept {
 bool Hub::service(Stream *stream) noexcept {
 	try {
 		//-----------------------------------------------------------------
-		//Write to the stream
-		if (stream->testEvents(IO_WRITE) && stream->testFlags(WATCHER_OUT)) {
-			stream->write();
-		}
-
-		//Read from the stream
+		//Read incoming bytes first
 		if (stream->testEvents(IO_READ) && (stream->read() == -1)) {
 			return disable(stream);
 		}
-		//-----------------------------------------------------------------
+		//Write outgoing bytes to clear the buffer
+		if (stream->testEvents(IO_WRITE) && stream->testFlags(WATCHER_OUT)) {
+			stream->write();
+		}
+		//Let application consume incoming bytes and queue outgoing bytes
 		onStream(stream->getUid(), *stream);
+		//Flush outgoing bytes immediately if writable
+		if (stream->testEvents(IO_WRITE) && stream->testFlags(WATCHER_OUT)) {
+			stream->write();
+		}
+		//-----------------------------------------------------------------
 		return stream->ready();
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);

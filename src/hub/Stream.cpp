@@ -112,6 +112,9 @@ ssize_t Stream::write() {
 				vector.part[1].base, vector.part[1].length } };
 		auto nSent = Descriptor::writev(iovs, count);
 		out.skipRead(nSent);
+		if (out.isEmpty()) {
+			clearFlags(WATCHER_OUT);
+		}
 		return nSent;
 	} else {
 		clearFlags(WATCHER_OUT);
