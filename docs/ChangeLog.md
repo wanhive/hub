@@ -14,21 +14,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CRC16, CRC32, and CRC64 checksum calculators.
 - **Framer** class for encoding and decoding COBS-framed packets with CRC-16 validation.
 - **NOTICE** file to document the third-party attributions.
+- Documentation for passwordless 3072-bit RSA passkey authentication in **Agent**.
 
 ### Changed
 
+- Migrate project license to **Apache License 2.0**.
 - Increase **Stream** watcher's IO buffer size from 256 bytes to 4K bytes.
+- Upgrade **Rsa** encryption/decryption (OAEP) and signing/verification (RSASSA-PSS) from SHA-1 to SHA-256, updating `PKI::PAYLOAD_LENGTH` to 318 bytes.
+- Require **3072-bit RSA** key size validation when loading keys in **PKI**.
+- Replace `select()` with `poll()` in **Postgres** connection polling to avoid `FD_SETSIZE` limits.
 
 ### Fixed
 
+- Non-blocking TLS handshake, peer verification timing, partial-write buffer handling, and clean EOF (`SSL_ERROR_ZERO_RETURN`) / `SSL_shutdown()` handling in **Socket** and **SSLContext**.
+- Event-loop busy-spinning under outbound queue saturation and congestion throttling in **Hub**.
+- Statement finalization order on reopen, transaction rollback on import failure, and null-column handling in **Hosts**.
+- Password buffer zeroing and external-auth state check in **Agent**.
+- Unchecked decryption return values during session token exchange in **OverlayHub** and **AuthenticationHub**.
 - Hash table's default functors.
-- Heap buffer overflow in the **Options** class.
+- Heap buffer overflow and null-path handling in **Options**.
 
 ### Security
 
-- Discard stale SSL context.
-- Harden the public key cryptography APIs.
-- Prevent dead-store elimination of secret buffers.
+- Prevent dead-store elimination of secret buffers in **InstanceID** and **Agent**.
+- Discard stale SSL context on reset or initialization failure in **Identity**.
+- Harden public/private key validation.
 
 ## [20.0.0] - 2026-11-25
 
