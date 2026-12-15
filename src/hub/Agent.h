@@ -105,7 +105,7 @@ private:
 	void processAuthenticationResponse(const Message *msg) noexcept;
 	Message* createFindRootRequest();
 	void processFindRootResponse(const Message *msg) noexcept;
-	Message* createTokenRequest();
+	Message* createTokenRequest(bool verify);
 	void processTokenResponse(const Message *msg) noexcept;
 	Message* createRegistrationRequest(bool sign);
 	void processRegistrationResponse(Message *msg) noexcept;

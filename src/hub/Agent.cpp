@@ -306,7 +306,7 @@ void Agent::connectToAuthenticator() noexcept {
 		s = new Socket(ni);
 		s->setUid(id);
 		if (ctx.passkey) {
-			s->publish(createTokenRequest());
+			s->publish(createTokenRequest(true));
 		} else {
 			s->publish(createIdentificationRequest());
 		}
@@ -405,7 +405,7 @@ void Agent::findRoot() noexcept {
 			WH_LOG_DEBUG("Connecting with the root node [%llu]", boot.root);
 		}
 		//-----------------------------------------------------------------
-		auto msg = createTokenRequest();
+		auto msg = createTokenRequest(false);
 		if (fresh) {
 			s->publish(msg);
 			attach(s, IO_WR, WATCHER_ACTIVE);
@@ -555,14 +555,15 @@ void Agent::processFindRootResponse(const Message *msg) noexcept {
 	}
 }
 
-Message* Agent::createTokenRequest() {
+Message* Agent::createTokenRequest(bool verify) {
 	try {
 		uint64_t rnd[2];
 		Random prng;
 		prng.bytes(rnd, sizeof(rnd));
 		generateNonce(boot.hf, rnd[0], rnd[1], &boot.nonce);
+		verify = verify && verifyHost();
 		auto msg = Protocol::createTokenRequest( { 0, 0 },
-				{ verifyHost() ? getPKI() : nullptr, &boot.nonce }, nullptr);
+				{ verify ? getPKI() : nullptr, &boot.nonce }, nullptr);
 		if (msg) {
 			return msg;
 		} else {
