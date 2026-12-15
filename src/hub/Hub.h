@@ -307,7 +307,7 @@ private:
 	/*
 	 * Message processing
 	 */
-	void deliver() noexcept;
+	bool deliver() noexcept;
 	void ingest() noexcept;
 	//-----------------------------------------------------------------
 	/*

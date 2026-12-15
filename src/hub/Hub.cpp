@@ -15,6 +15,31 @@
 #include "../base/Signal.h"
 #include <unistd.h>
 
+namespace {
+
+double clampRatio(double value) noexcept {
+	if (!(value > 0.0)) { // Catches NaN and <= 0.0
+		return 0.0;
+	} else if (value > 1.0) {
+		return 1.0;
+	} else {
+		return value;
+	}
+}
+
+unsigned int scale(unsigned int base, double ratio) noexcept {
+	auto product = static_cast<double>(base) * ratio;
+	if (!(product > 0.0)) {
+		return 0;
+	} else if (product >= static_cast<double>(base)) {
+		return base;
+	} else {
+		return static_cast<unsigned int>(product);
+	}
+}
+
+}  // namespace
+
 namespace wanhive {
 
 Hub::Hub(unsigned long long uid, const char *path) noexcept :
@@ -265,8 +290,9 @@ void Hub::configure(void *arg) {
 		ctx.reserved = Twiddler::min(ctx.reserved, ctx.messages);
 		ctx.ttl = conf.getNumber("HUB", "TTL");
 
-		ctx.answer = conf.getDouble("HUB", "answer", 0.5);
-		ctx.forward = conf.getDouble("HUB", "forward", 0);
+		//Normalize the answer and forward ratios to [0.0, 1.0]
+		ctx.answer = clampRatio(conf.getDouble("HUB", "answer", 0.5));
+		ctx.forward = clampRatio(conf.getDouble("HUB", "forward", 0.0));
 
 		ctx.logging = conf.getNumber("HUB", "logging", WH_LOGLEVEL_DEBUG);
 		Logger::getDefault().setLevel(ctx.logging);
@@ -724,17 +750,18 @@ void Hub::await() {
 	}
 }
 
-void Hub::deliver() noexcept {
+bool Hub::deliver() noexcept {
 	//-----------------------------------------------------------------
 	/*
 	 * Incoming Allocation Strategy (IAS)
 	 */
 	auto capacity = Message::unallocated() + out.readSpace();
 	//Limit on the number of queries that can be answered
-	auto answerCapacity = (unsigned int) (capacity * ctx.answer);
+	auto answerCapacity = scale(capacity, ctx.answer);
 	//Limit on the number of queries that can be forwarded
-	auto forwardCapacity = (unsigned int) (capacity * ctx.forward);
+	auto forwardCapacity = scale(capacity, ctx.forward);
 	//-----------------------------------------------------------------
+	auto progress = false;
 	Message *msg = nullptr;
 	Watcher *w = nullptr;
 	while (out.get(msg)) {
@@ -777,11 +804,13 @@ void Hub::deliver() noexcept {
 		//-----------------------------------------------------------------
 		if (w->publish(msg)) {
 			retain(w, w->testEvents(IO_WRITE));
+			progress = true;
 		} else {
 			//Recipient's queue is full, retry later
 			in.put(msg);
 		}
 	}
+	return progress;
 }
 
 void Hub::ingest() noexcept {
@@ -918,8 +947,8 @@ unsigned int Hub::throttle(const Socket *socket) const noexcept {
 		available -= ctx.reserved;
 		if (!socket->testFlags(SOCKET_OVERLAY | SOCKET_PRIORITY)) {
 			//A normal client connection
-			auto ratio = ((double) available) / Message::poolSize();
-			auto limit = (unsigned int) (ctx.inward * ratio);
+			auto ratio = static_cast<double>(available) / Message::poolSize();
+			auto limit = scale(ctx.inward, ratio);
 			return Twiddler::min(limit, available);
 		} else {
 			//An important connection
