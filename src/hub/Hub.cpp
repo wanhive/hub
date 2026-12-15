@@ -575,9 +575,10 @@ void Hub::setup(void *arg) {
 }
 
 void Hub::loop() {
+	auto stalled = false;
 	while (running) {
-		poll(out.isEmpty());
-		deliver();
+		poll(stalled || out.isEmpty());
+		stalled = !deliver();
 		dispatch();
 		ingest();
 		maintain();
@@ -752,6 +753,10 @@ void Hub::await() {
 
 bool Hub::deliver() noexcept {
 	//-----------------------------------------------------------------
+	if (out.isEmpty()) {
+		return true;
+	}
+	//-----------------------------------------------------------------
 	/*
 	 * Incoming Allocation Strategy (IAS)
 	 */
@@ -762,8 +767,8 @@ bool Hub::deliver() noexcept {
 	auto forwardCapacity = scale(capacity, ctx.forward);
 	//-----------------------------------------------------------------
 	auto progress = false;
-	Message *msg = nullptr;
-	Watcher *w = nullptr;
+	Message *msg { };
+	Watcher *w { };
 	while (out.get(msg)) {
 		//-----------------------------------------------------------------
 		//Sanity check
@@ -899,7 +904,7 @@ bool Hub::service(Socket *socket) noexcept {
 			}
 		}
 		//-----------------------------------------------------------------
-		return socket->ready() || (ctx.inward && (count == limit));
+		return socket->ready() || (limit && (count == limit));
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);
 		return disable(socket);
