@@ -380,7 +380,7 @@ int AuthenticationHub::generateIdentificationResponse(Message *message,
 		message->setBytes(2 * sizeof(uint16_t) + salt.length, nonce.base,
 				nonce.length);
 		message->putLength(
-				Message::HLEN + 2 * sizeof(uint64_t) + salt.length
+				Message::HLEN + 2 * sizeof(uint16_t) + salt.length
 						+ nonce.length);
 		message->putStatus(WH_AQLF_ACCEPTED);
 		message->writeSource(0);
@@ -399,12 +399,9 @@ int AuthenticationHub::generateAuthorizationResponse(Message *message,
 		if (message->sign(getPKI())) {
 			message->setDestination(message->getOrigin());
 			return 0;
-		} else {
-			return handleInvalidRequest(message);
 		}
 	}
-
-	return 0;
+	return handleInvalidRequest(message);
 }
 
 void AuthenticationHub::resolve(unsigned long long identity, Data nonce,
