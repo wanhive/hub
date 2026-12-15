@@ -182,7 +182,7 @@ void Agent::setPassword(const unsigned char *password, unsigned int length,
 		ctx.passwordLength = length;
 		ctx.rounds = rounds;
 	} else {
-		::memset(ctx.password, 0, sizeof(password));
+		::memset(ctx.password, 0, sizeof(ctx.password));
 		ctx.passwordLength = 0;
 		ctx.rounds = 0;
 	}
@@ -430,7 +430,7 @@ void Agent::findRoot() noexcept {
 void Agent::initAuthorization() noexcept {
 	try {
 		if (!isStage(WHC_AUTHORIZE) || !boot.node
-				|| (ctx.passwordLength && !boot.auth)) {
+				|| (isExternalAuthEnabled() && !boot.auth)) {
 			throw Exception(EX_STATE);
 		} else if (boot.auth) {
 			auto msg = createRegistrationRequest(false);
