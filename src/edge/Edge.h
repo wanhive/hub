@@ -48,7 +48,7 @@ protected:
 	//-----------------------------------------------------------------
 	/**
 	 * Toggles the remote session feature on or off.
-	 * @param true to enable, false to disable
+	 * @param enable true to enable, false to disable
 	 */
 	void join(bool enable) noexcept;
 	/**

@@ -25,12 +25,13 @@
 #include "Monitor.h"
 #include "../base/common/Logger.h"
 #include "../util/commands.h"
+#include <climits>
 
 namespace wanhive {
 
 Monitor::Monitor(unsigned long long uid, const char *path) noexcept :
 		Agent { uid, path } {
-
+	clear();
 }
 
 Monitor::~Monitor() {
@@ -39,8 +40,10 @@ Monitor::~Monitor() {
 
 bool Monitor::ping(unsigned int interval, unsigned int sqn,
 		unsigned int tokens) noexcept {
+	constexpr auto MAX = UINT_MAX;
 	if (edge.latency) {
-		tokens = ((interval * 1.25) / edge.latency) + 2;
+		auto estimate = ((interval * 5ULL) / (4ULL * edge.latency)) + 2ULL;
+		tokens = (estimate > MAX) ? (MAX) : static_cast<unsigned int>(estimate);
 	}
 
 	return call(edge.id, sqn, tokens);
@@ -64,7 +67,12 @@ bool Monitor::call(unsigned long long id, unsigned int sqn,
 		message->putHeader(header);
 		message->appendData32(tokens);
 		message->setDestination(0);
-		return forward(message);
+		if (forward(message)) {
+			return true;
+		} else {
+			Message::recycle(message);
+			return false;
+		}
 	} else {
 		return false;
 	}

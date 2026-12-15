@@ -117,6 +117,7 @@ private:
 	Timer timer;
 	struct {
 		unsigned int channel;
+		unsigned int sqn;
 		bool subscribed;
 		bool multicast;
 	} ctx;

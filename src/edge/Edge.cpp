@@ -32,7 +32,6 @@ namespace wanhive {
 Edge::Edge(unsigned long long uid, const char *path) noexcept :
 		Agent { uid, path } {
 	clear();
-
 }
 
 Edge::~Edge() {

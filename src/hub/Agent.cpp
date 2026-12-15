@@ -227,7 +227,12 @@ bool Agent::subscribe(unsigned int topic) noexcept {
 		header.setControl(Message::HLEN, 0, topic);
 		header.setContext(WH_CMD_MULTICAST, WH_QLF_SUBSCRIBE, WH_AQLF_REQUEST);
 		message->putHeader(header);
-		return forward(message);
+		if (forward(message)) {
+			return true;
+		} else {
+			Message::recycle(message);
+			return false;
+		}
 	} else {
 		return false;
 	}
@@ -246,7 +251,12 @@ bool Agent::unsubscribe(unsigned int topic) noexcept {
 		header.setContext(WH_CMD_MULTICAST, WH_QLF_UNSUBSCRIBE,
 				WH_AQLF_REQUEST);
 		message->putHeader(header);
-		return forward(message);
+		if (forward(message)) {
+			return true;
+		} else {
+			Message::recycle(message);
+			return false;
+		}
 	} else {
 		return false;
 	}
@@ -615,8 +625,9 @@ Message* Agent::createRegistrationRequest(bool sign) {
 		auto msg = Protocol::createRegisterRequest( { getUid(), 0 },
 				&boot.nonce, nullptr);
 		if (msg) {
-			if (sign) {
-				msg->sign(getPKI());
+			if (sign && !msg->sign(getPKI())) {
+				Message::recycle(msg);
+				throw Exception(EX_SECURITY);
 			}
 			return msg;
 		} else {

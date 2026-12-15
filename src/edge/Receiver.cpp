@@ -151,7 +151,7 @@ void Receiver::route(Message *message) noexcept {
 void Receiver::onAlarm(unsigned long long uid,
 		unsigned long long ticks) noexcept {
 	if (Agent::connected()) {
-		Monitor::ping(Agent::cycle(), 0);
+		Monitor::ping(Agent::cycle(), ++ctx.sqn);
 	}
 }
 
@@ -210,7 +210,8 @@ void Receiver::setup() {
 }
 
 void Receiver::clear() noexcept {
-	ctx = { 0, false, false };
+	ctx = { };
+	Reactor::setTimeout(-1);
 }
 
 } /* namespace wanhive */
