@@ -63,9 +63,9 @@ containing your serial number. This file will be updated each time you sign a ne
 And we can have an idea of the number of certificates created by a CA.
 
 ```
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -sha256
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365 -sha256 -copy_extensions copy
 
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAserial ca.srl -out server.crt -days 365 -sha256
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAserial ca.srl -out server.crt -days 365 -sha256 -copy_extensions copy
 ```
 
 *This uses ca.crt to sign server.csr, creating server.crt (your signed certificate).*

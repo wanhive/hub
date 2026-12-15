@@ -6,15 +6,14 @@
 * Programming languages: **C++20**
 * Shared libraries
     * pthread
-    * sqlite3
-    * ssl
-    * crypto
+    * sqlite3 (version **3.35.0** or above)
+    * ssl and crypto (OpenSSL version **3.5.0** or above)
 
 ### Optional components
 
 * Shared libraries
-    * pq (PostgreSQL driver required by the authentication hub)
-* PostgreSQL server version 10 or above (required by authentication hub and Wanhive IoT web console)
+    * pq (libpq version **16.0.0** or above, required by the authentication hub)
+* PostgreSQL server version 16 or above (required by authentication hub and Wanhive IoT web console)
 * Wanhive IoT web console (web application for the management of users and IoT endpoints)
 
 # Build and install
@@ -133,7 +132,7 @@ Press **Ctrl+C** to exit the program.
 ## Standard installation
 
 * [Install](#getting-started) this package.
-* Install Postgresql database server 10 or above.
+* Install PostgreSQL database server 16 or above.
 * Install the [Wanhive IoT web console](https://github.com/wanhive/webconsole).
 * Install [Network key](#network-key-optional).
 * Activate [Client authentication](#client-authentication-optional).
@@ -348,6 +347,8 @@ private = <pathname-of-private-key-file>
 public = <pathname-of-public-key-file>
 ```
 
+**NOTE**: Network keys must be **3072-bit RSA** keys in PEM format (generated automatically by `wanhive -m`).
+
 # Program invocation
 
 ## Overlay hub (Server)
@@ -478,7 +479,7 @@ wanhive -ta -n 256
 
 Wanhive network can have multiple authentication hubs for [redundancy](#bootstrap).
 
-## Multicast consumer (client)
+## Multicast receiver (client)
 
 The following instructions are valid for a [basic setup](#basic-installation).
 
@@ -491,48 +492,84 @@ The following instructions are valid for a [basic setup](#basic-installation).
 
 ```
 
-Start the multicast consumer (client):
+Enable multicast receiver mode for the client:
 
 ```
-wanhive -tm -n <identifier>
-wanhive -tm -n <identifier> -c <configfile>
+[EDGE]
+multicast = TRUE
+channel = <0-255>
+```
+
+Start the multicast receiver (client):
+
+```
+wanhive -tr -n <identifier>
+wanhive -tr -n <identifier> -c <configfile>
 
 
-wanhive -tm -n 65536
+wanhive -tr -n 65536
 ```
 
 **NOTE**: Clients should not use identifiers in the range [0-65535].
 
-Following "additional" instructions are applicable for a [standard setup](#standard-installation).
+The following "additional" instructions are applicable for a [standard setup](#standard-installation).
 
 1. Start an authentication hub.
 2. Disable clustering at the overlay hub.
-3. Register a new thing (and create a password for it) in the **Wanhive IoT web console**.
-4. Memorize newly created thing's *identifier* and *password*.
-5. Set the client's password in its configuration file.
+
+#### Option A: Password-based authentication (PAKE)
+
+1. Register a new thing (and create a password for it) in the **Wanhive IoT web console**.
+2. Note the newly created thing's *identifier* and *password*.
+3. Set the client's password in its configuration file:
 
 ```
-[CLIENT]
+[AGENT]
+passkey = NO
 password = <password>
 rounds = <rounds>
 ```
 
-Start the multicast consumer:
+#### Option B: Public-key (passkey) authentication
+
+Instead of a shared password, an agent can authenticate using its own **3072-bit RSA** key pair:
+
+1. Generate a **3072-bit RSA** key pair for the agent (e.g., via `wanhive -m` -> *UTILITIES(2)* -> *Generate keys(1)*).
+2. Register a new thing in the **Wanhive IoT web console** and upload the agent's **public key** (PEM format) as its credential.
+3. Obtain the network's **public key** (used by the authentication and overlay hubs) and save it on the client machine.
+4. Configure the agent's keys and enable `passkey` mode in its configuration file:
 
 ```
-wanhive -tm -n <identifier>
-wanhive -tm -n <identifier> -c <configfile>
+[KEYS]
+private = <agent-private-key-file>
+public = <network-public-key-file>
+verify = TRUE
+```
+
+```
+[AGENT]
+passkey = YES
+```
+
+**NOTE**: Both the agent's key pair and the network's public key must be **3072-bit RSA** keys in PEM format.
+
+
+Start the multicast receiver:
+
+```
+wanhive -tr -n <identifier>
+wanhive -tr -n <identifier> -c <configfile>
 ```
 
 # Data security and privacy (optional)
 
-Wanhive hubs use TLS/SSL for communication security.
+Wanhive hubs use TLS (TLS 1.2 or TLS 1.3) for communication security.
 
-## Enabling SSL (server)
+## Enabling TLS (server)
 
 1. Create a root CA if required [HOWTO](HOWTO-ssl.md).
 2. Generate key and certificate for each server (overlay and authentication hubs).
-3. Enable SSL by setting the *SSL/enable* option to TRUE in the configuration file.
+3. Enable TLS by setting the SSL/enable option to TRUE in the configuration file.
 4. Install the root certificate by updating the *SSL/trust* option in the configuration file.
 5. Install server key and certificate by updating the relevant options in the **SSL** section of the configuration file.
 6. Make the root certificate available for the client applications.
@@ -545,7 +582,7 @@ certificate = <pathname-of-server-certificate-file>
 key = <pathname-of-server-key-file>
 ```
 
-## Enabling SSL (client)
+## Enabling TLS (client)
 
 1. Set the *SSL/enable* option to TRUE in the configuration file.
 2. Update the *SSL/trust* option in the configuration file to install the root certificate.

@@ -1,15 +1,15 @@
-### Contact us.
+### Contact us
 
-- Create an [issue](https://github.com/wanhive/hub/issues) on the github.
+- Create an [issue](https://github.com/wanhive/hub/issues) on GitHub.
 - Send us an email [info@wanhive.com].
 
-### Where is the protocol specification.
+### Where is the protocol specification?
 
 Use the following link to access the most recent document.
 
 [Wanhive communication protocol](wanhive-protocol-v1.0.0.pdf)
 
-### How to run the protocol tests.
+### How to run the protocol tests?
 
 ```
 wanhive -m
@@ -77,7 +77,7 @@ The commands that require *Privileged access* are meant for the internal use and
     4. Select a host (#6) other than the controller.
     5. Retry.
 
-### What are the hub identifiers.
+### What are the hub identifiers?
 
 Each Wanhive hub is assigned a unique identifier.
 
@@ -86,7 +86,7 @@ Each Wanhive hub is assigned a unique identifier.
 * The default identifier range for the overlay hubs is [0-1023].
 * The cluster **Controller** uses the identifier **0**. See [Clustering](INSTALL.md).
 
-### How to modify the identifier range for overlay hubs.
+### How to modify the identifier range for overlay hubs?
 
 The identifier range [0-1023] for overlay hubs may look limiting. You can modify this range while building from the source.
 
@@ -98,9 +98,9 @@ The default identifier range is hardcoded in the following manner (not exactly):
 
 #define KEYLENGTH MINOF(MAXKEYLENGTH, WH_DHT_KEYLEN)
 
-unsigned long CONTROLLER = 0
-unsigned long MIN_ID = 1
-unsigned long MAX_ID = (1UL << KEYLENGTH) - 1  //(2^KEYLENGTH) - 1
+unsigned long long CONTROLLER = 0;
+unsigned long long MIN_ID = 1;
+unsigned long long MAX_ID = (1ULL << KEYLENGTH) - 1;  //(2^KEYLENGTH) - 1
 ```
 
 For example, setting the value of the macro **WH_DHT_KEYLEN** to 12 will increase the identifier range to [0-4095].
@@ -109,7 +109,7 @@ For example, setting the value of the macro **WH_DHT_KEYLEN** to 12 will increas
 ./configure CXXFLAGS="-DWH_DHT_KEYLEN=12 -O2 -g"
 ```
 
-### How to calculate the capacity reservation ratios.
+### How to calculate the capacity reservation ratios?
 
 The *capacity reservation ratios* determine the allocation of a hub's computational resources for *answering* and *forwarding* the messages. Use the following formulas to calculate their values:
 
