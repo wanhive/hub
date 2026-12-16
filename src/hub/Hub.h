@@ -194,11 +194,25 @@ protected:
 	 */
 	bool collect(Message *message) noexcept;
 	/**
+	 * Message queuing: places a message directly into the incoming queue.
+	 * @param message the message
+	 * @param drop true to recycle the message on error, false otherwise
+	 * @return true on success, false on error
+	 */
+	bool collect(Message *message, bool drop) noexcept;
+	/**
 	 * Message queuing: places a message directly into the outgoing queue.
 	 * @param message the message
 	 * @return true on success, false on error
 	 */
 	bool forward(Message *message) noexcept;
+	/**
+	 * Message queuing: places a message directly into the outgoing queue.
+	 * @param message the message
+	 * @param drop true to recycle the message on error, false otherwise
+	 * @return true on success, false on error
+	 */
+	bool forward(Message *message, bool drop) noexcept;
 	//-----------------------------------------------------------------
 	/*
 	 * Reactor interface implementation

@@ -212,11 +212,33 @@ bool Hub::collect(Message *message) noexcept {
 	}
 }
 
+bool Hub::collect(Message *message, bool drop) noexcept {
+	if (collect(message)) {
+		return true;
+	} else if (drop) {
+		Message::recycle(message);
+		return false;
+	} else {
+		return false;
+	}
+}
+
 bool Hub::forward(Message *message) noexcept {
 	if (message && !message->isMarked() && out.put(message)) {
 		message->putFlags(MSG_PROCESSED);
 		message->setMarked();
 		return true;
+	} else {
+		return false;
+	}
+}
+
+bool Hub::forward(Message *message, bool drop) noexcept {
+	if (forward(message)) {
+		return true;
+	} else if (drop) {
+		Message::recycle(message);
+		return false;
 	} else {
 		return false;
 	}
@@ -916,7 +938,7 @@ bool Hub::service(Socket *socket) noexcept {
 			}
 		}
 		//-----------------------------------------------------------------
-		return socket->ready() || (limit && (count == limit));
+		return socket->ready() || (ctx.inward && (count == limit));
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);
 		return disable(socket);
