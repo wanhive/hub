@@ -143,19 +143,7 @@ public:
 	static T* append(T *&array, unsigned int &size, unsigned int &limit,
 			const T &value) noexcept (NOTHROW) {
 		if (limit == size) {
-			unsigned int newSize = 0;
-			if (size < 4) {
-				newSize = 4;
-			} else if (size <= (UINT32_MAX >> 1)) {
-				newSize = (size << 1);
-			} else if constexpr (!NOTHROW) {
-				throw Exception(EX_OVERFLOW);
-			} else {
-				abort();
-			}
-
-			Memory::resize(array, newSize);
-			size = newSize;
+			expand(array, size);
 		}
 		array[limit++] = value;
 		return &array[limit - 1];
@@ -214,6 +202,22 @@ public:
 	 */
 	static void free(T *p) noexcept {
 		::free(p);
+	}
+private:
+	static void expand(T *&array, unsigned int &size) noexcept (NOTHROW) {
+		unsigned int newSize = 0;
+		if (size < 4) {
+			newSize = 4;
+		} else if (size <= (UINT32_MAX >> 1)) {
+			newSize = (size << 1);
+		} else if constexpr (!NOTHROW) {
+			throw Exception(EX_OVERFLOW);
+		} else {
+			abort();
+		}
+
+		Memory::resize(array, newSize);
+		size = newSize;
 	}
 private:
 	T *p;

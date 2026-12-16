@@ -157,7 +157,21 @@ public:
 			return nullptr;
 		}
 	}
-
+	/**
+	 * Absolute get method, returns a pointer to the element at a given index
+	 * and doesn't remove the element.
+	 * @param index index's value
+	 * @return element's address at the given index on success, nullptr on
+	 * failure (invalid index).
+	 */
+	const T* get(unsigned int index) const noexcept {
+		if (index < _limit) {
+			return storage + index;
+		} else {
+			return nullptr;
+		}
+	}
+	//-----------------------------------------------------------------
 	/**
 	 * Inserts a value into the container (automatically expands the container
 	 * on overflow).
@@ -166,7 +180,7 @@ public:
 	 */
 	void put(const T &e) noexcept (NOTHROW) {
 		if (_capacity == _limit) {
-			resize(_capacity ? (_capacity << 1) : 16);
+			expand();
 		}
 
 		storage[_limit++] = e;
@@ -187,6 +201,7 @@ public:
 			this->shrink(4096);
 		}
 	}
+	//-----------------------------------------------------------------
 	/**
 	 * Container traversal, the call back function must return 0 to continue,
 	 * and any non-zero value to stop the traversal.
@@ -199,6 +214,24 @@ public:
 				break;
 			}
 		}
+	}
+	//-----------------------------------------------------------------
+	/**
+	 * Expands container's capacity.
+	 * @throw
+	 */
+	void expand() noexcept (NOTHROW) {
+		unsigned int newCapacity = 0;
+		if (!_capacity) {
+			newCapacity = 16;
+		} else if (_capacity <= (UINT32_MAX >> 1)) {
+			newCapacity = (_capacity << 1);
+		} else if constexpr (!NOTHROW) {
+			throw Exception(EX_OVERFLOW);
+		} else {
+			abort();
+		}
+		resize(newCapacity);
 	}
 	/**
 	 * Shrinks the container if it is sparsely populated and it is larger than
