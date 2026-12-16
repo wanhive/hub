@@ -778,18 +778,26 @@ bool OverlayHub::handleTokenRequest(Message *msg) noexcept {
 		//Extract the challenge key
 		unsigned char pt[Message::MPS] { }; //Challenge
 		Cache challenge { pt, sizeof(pt) };
-		getPKI()->decrypt( { msg->getBytes(0), plen }, challenge);
-		msg->setBytes(0, challenge.base, Hash::SIZE);
-		//Build and return the session key
-		Digest hc { }; //Response
-		generateNonce(hash, origin, getUid(), &hc);
-		msg->setBytes(Hash::SIZE, Hash::bytes(hc), Hash::SIZE);
-		msg->writeSource(0);
-		msg->writeDestination(0);
-		msg->setDestination(origin);
-		msg->putLength(Message::HLEN + 2 * Hash::SIZE);
-		msg->putStatus(WH_DHT_AQLF_ACCEPTED);
-		msg->sign(getPKI());
+		if (getPKI()->decrypt( { msg->getBytes(0), plen }, challenge)
+				&& challenge.length == Hash::SIZE) {
+			msg->setBytes(0, challenge.base, Hash::SIZE);
+			//Build and return the session key
+			Digest hc { }; //Response
+			generateNonce(hash, origin, getUid(), &hc);
+			msg->setBytes(Hash::SIZE, Hash::bytes(hc), Hash::SIZE);
+			msg->writeSource(0);
+			msg->writeDestination(0);
+			msg->setDestination(origin);
+			msg->putLength(Message::HLEN + 2 * Hash::SIZE);
+			msg->putStatus(WH_DHT_AQLF_ACCEPTED);
+			msg->sign(getPKI());
+		} else {
+			msg->writeSource(0);
+			msg->writeDestination(0);
+			msg->setDestination(origin);
+			msg->putLength(Message::HLEN);
+			msg->putStatus(WH_DHT_AQLF_REJECTED);
+		}
 	} else {
 		msg->writeSource(0);
 		msg->writeDestination(0);

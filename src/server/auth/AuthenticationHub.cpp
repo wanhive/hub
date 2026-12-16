@@ -317,18 +317,22 @@ int AuthenticationHub::handleTokenRequest(Message *message) noexcept {
 		//Extract the challenge key
 		unsigned char pt[Message::MPS] { }; //Challenge
 		Cache challenge { pt, sizeof(pt) };
-		getPKI()->decrypt( { message->getBytes(0), plen }, challenge);
-		message->setBytes(0, challenge.base, Hash::SIZE);
-		//Build and return the session key
-		Digest hc { }; //Response
-		generateNonce(hash, origin, getUid(), &hc);
-		message->setBytes(Hash::SIZE, Hash::bytes(hc), Hash::SIZE);
-		message->writeSource(0);
-		message->writeDestination(0);
-		message->setDestination(origin);
-		message->putLength(Message::HLEN + 2 * Hash::SIZE);
-		message->putStatus(WH_AQLF_ACCEPTED);
-		message->sign(getPKI());
+		if (getPKI()->decrypt( { message->getBytes(0), plen }, challenge)
+				&& challenge.length == Hash::SIZE) {
+			message->setBytes(0, challenge.base, Hash::SIZE);
+			//Build and return the session key
+			Digest hc { }; //Response
+			generateNonce(hash, origin, getUid(), &hc);
+			message->setBytes(Hash::SIZE, Hash::bytes(hc), Hash::SIZE);
+			message->writeSource(0);
+			message->writeDestination(0);
+			message->setDestination(origin);
+			message->putLength(Message::HLEN + 2 * Hash::SIZE);
+			message->putStatus(WH_AQLF_ACCEPTED);
+			message->sign(getPKI());
+		} else {
+			return handleInvalidRequest(message);
+		}
 	} else {
 		return handleInvalidRequest(message);
 	}
