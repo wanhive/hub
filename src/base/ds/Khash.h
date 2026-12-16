@@ -736,7 +736,7 @@ void wanhive::Khash<KEY, VALUE, ISMAP, HFN, EQFN>::remove(unsigned int x,
 
 	//If the hash table has become too sparse then fix it
 	if (shrink && (size() > 4096) && (size() < (capacity() >> 2))) {
-		Khash::resize((size() / LOAD_FACTOR) * 1.5);
+		Khash::resize(static_cast<unsigned int>((size() / LOAD_FACTOR) * 1.5));
 	}
 }
 
@@ -789,7 +789,11 @@ template<typename KEY, typename VALUE, bool ISMAP, typename HFN, typename EQFN>
 bool wanhive::Khash<KEY, VALUE, ISMAP, HFN, EQFN>::getKey(unsigned int x,
 		KEY &key) const noexcept {
 	if (exists(x)) {
-		key = ISMAP ? bucket.entries[x].key : bucket.keys[x];
+		if constexpr (ISMAP) {
+			key = bucket.entries[x].key;
+		} else {
+			key = bucket.keys[x];
+		}
 		return true;
 	} else {
 		return false;
