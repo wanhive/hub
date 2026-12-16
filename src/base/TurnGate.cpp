@@ -63,7 +63,7 @@ bool TurnGate::wait(unsigned int timeout) {
 	int rc = 0;
 	if (!flag && timeout) {
 		timespec tv;
-		if (!Time::now(CLOCK_REALTIME, tv)) {
+		if (!Time::now(CLOCK_MONOTONIC, tv)) {
 			unlock();
 			throw SystemException();
 		}
@@ -108,8 +108,14 @@ void TurnGate::unlock() {
 }
 
 void TurnGate::setup() noexcept {
-	mutex = PTHREAD_MUTEX_INITIALIZER;
-	condition = PTHREAD_COND_INITIALIZER;
+	pthread_condattr_t attr;
+	if (pthread_mutex_init(&mutex, nullptr) != 0
+			|| pthread_condattr_init(&attr) != 0
+			|| pthread_condattr_setclock(&attr, CLOCK_MONOTONIC) != 0
+			|| pthread_cond_init(&condition, &attr) != 0) {
+		abort();
+	}
+	pthread_condattr_destroy(&attr);
 }
 
 void TurnGate::cleanup() noexcept {

@@ -68,7 +68,6 @@ private:
 private:
 	pthread_mutex_t mutex;
 	pthread_cond_t condition;
-	size_t count { };
 	bool flag { };
 };
 
