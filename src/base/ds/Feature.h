@@ -173,7 +173,7 @@ public:
 	 */
 	static RGB color(const unsigned char *in, unsigned int width,
 			Planar<unsigned> pixel) noexcept {
-		const auto index = (pixel.y * width + pixel.x) * 3;
+		const auto index = (static_cast<size_t>(pixel.y) * width + pixel.x) * 3;
 		return RGB { in[index], in[index + 1], in[index + 2] };
 	}
 	/**
@@ -185,7 +185,7 @@ public:
 	 */
 	static void paint(unsigned char *out, unsigned width,
 			Planar<unsigned> pixel, RGB rgb) noexcept {
-		const auto index = (pixel.y * width + pixel.x) * 3;
+		const auto index = (static_cast<size_t>(pixel.y) * width + pixel.x) * 3;
 		out[index] = rgb.red;
 		out[index + 1] = rgb.green;
 		out[index + 2] = rgb.blue;
@@ -220,18 +220,22 @@ public:
 		}
 	}
 	/**
-	 * Calculates the grid pattern's dimensions.
+	 * Calculates the grid pattern's dimensions (with symmetric outer border).
 	 * @param limits original image's dimensions
 	 * @param cell grid's cell
 	 * @return grid pattern's dimensions
 	 */
 	static Planar<unsigned> grid(Planar<unsigned> limits,
 			Cell<unsigned> cell) noexcept {
+		if (!limits.x || !limits.y) {
+			return Planar<unsigned> { 0, 0 };
+		}
 		const auto scale = (cell.size + cell.edge);
-		return replicate(limits, scale);
+		return Planar<unsigned> { limits.x * scale + cell.edge, limits.y * scale
+				+ cell.edge };
 	}
 	/**
-	 * Performs rectangular grid pattern conversion.
+	 * Performs rectangular grid pattern conversion (with symmetric outer border).
 	 * @param out output buffer of sufficient size
 	 * @param rgb original pixel's color
 	 * @param pixel original pixel's coordinates
@@ -241,13 +245,16 @@ public:
 	static void grid(unsigned char *out, RGB rgb, Planar<unsigned> pixel,
 			Planar<unsigned> limits, Cell<unsigned> cell) noexcept {
 		const auto scale = (cell.size + cell.edge);
-		const auto width = limits.x * scale;
-		for (unsigned py = 0; py < scale; ++py) {
-			for (unsigned px = 0; px < scale; ++px) {
+		const auto width = limits.x * scale + cell.edge;
+		const auto maxX = scale + ((pixel.x + 1 == limits.x) ? cell.edge : 0);
+		const auto maxY = scale + ((pixel.y + 1 == limits.y) ? cell.edge : 0);
+
+		for (unsigned py = 0; py < maxY; ++py) {
+			for (unsigned px = 0; px < maxX; ++px) {
 				auto ox = pixel.x * scale + px;
 				auto oy = pixel.y * scale + py;
-				if (!(px < cell.edge || px > cell.size || py < cell.edge
-						|| py > cell.size)) {
+				if (px >= cell.edge && px < scale && py >= cell.edge
+						&& py < scale) {
 					paint(out, width, { ox, oy }, rgb);
 				} else {
 					paint(out, width, { ox, oy }, { 0, 0, 0 });
