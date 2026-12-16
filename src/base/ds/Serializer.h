@@ -176,19 +176,19 @@ public:
 	/**
 	 * Packs a 16-bit half precision floating point number into a buffer.
 	 * @param buf the output buffer
-	 * @param i the decimal value
+	 * @param f the decimal value
 	 */
 	static void packf16(unsigned char *buf, float f) noexcept;
 	/**
 	 * Packs a 32-bit single precision floating point number into a buffer.
 	 * @param buf the output buffer
-	 * @param i the decimal value
+	 * @param f the decimal value
 	 */
 	static void packf32(unsigned char *buf, float f) noexcept;
 	/**
 	 * Packs a 64-bit double precision floating point number into a buffer.
 	 * @param buf the output buffer
-	 * @param i the decimal value
+	 * @param f the decimal value
 	 */
 	static void packf64(unsigned char *buf, double f) noexcept;
 	//-----------------------------------------------------------------

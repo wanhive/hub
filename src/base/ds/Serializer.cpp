@@ -25,6 +25,7 @@
 #include "Serializer.h"
 #include <cctype>
 #include <cfloat>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <endian.h>
@@ -857,72 +858,88 @@ double Serializer::unpackf64(const unsigned char *buf) noexcept {
 
 unsigned long long Serializer::pack754(long double f, unsigned bits,
 		unsigned expbits) noexcept {
-	if (f == 0.0) {
-		return 0; //Get this special case out of the way
+	unsigned significandbits = bits - expbits - 1;
+	unsigned long long maxExp = (1ULL << expbits) - 1;
+
+	if (std::isnan(f)) {
+		return (maxExp << significandbits) | (1ULL << (significandbits - 1));
 	}
 
-	long double fnorm;
-	long long sign;
-
-	//Check sign and begin normalization
-	if (f < 0) {
-		sign = 1;
-		fnorm = -f;
-	} else {
-		sign = 0;
-		fnorm = f;
+	unsigned long long sign = std::signbit(f) ? 1ULL : 0ULL;
+	if (std::isinf(f)) {
+		return (sign << (bits - 1)) | (maxExp << significandbits);
+	}
+	if (f == 0.0L) {
+		return (sign << (bits - 1));
 	}
 
-	//Get the normalized form of f and track the exponent
+	long double fnorm = std::fabsl(f);
 	int shift = 0;
-	while (fnorm >= 2.0) {
-		fnorm /= 2.0;
+	while (fnorm >= 2.0L) {
+		fnorm /= 2.0L;
 		shift++;
 	}
-	while (fnorm < 1.0) {
-		fnorm *= 2.0;
+	while (fnorm < 1.0L) {
+		fnorm *= 2.0L;
 		shift--;
 	}
-	fnorm = fnorm - 1.0;
+	fnorm = fnorm - 1.0L;
 
-	unsigned significandbits = bits - expbits - 1; // -1 for sign bit
-	//Calculate the binary form (non-float) of the significand data
-	long long significand = fnorm * ((1LL << significandbits) + 0.5f);
+	long long exp = shift + ((1 << (expbits - 1)) - 1);
+	if (exp >= static_cast<long long>(maxExp)) {
+		return (sign << (bits - 1)) | (maxExp << significandbits);
+	} else if (exp <= 0) {
+		return (sign << (bits - 1));
+	}
 
-	//Get the biased exponent
-	long long exp = shift + ((1 << (expbits - 1)) - 1); // shift + bias
-
-	//Return the final answer
-	return (sign << (bits - 1)) | (exp << (bits - expbits - 1)) | significand;
+	unsigned long long significand = static_cast<unsigned long long>(fnorm
+			* ((1ULL << significandbits) + 0.5L));
+	return (sign << (bits - 1))
+			| (static_cast<unsigned long long>(exp) << significandbits)
+			| significand;
 }
 
 long double Serializer::unpack754(unsigned long long i, unsigned bits,
 		unsigned expbits) noexcept {
-	if (i == 0) {
-		return 0.0;
-	}
-	//Pull the significand
-	unsigned significandbits = bits - expbits - 1; // -1 for sign bit
-	long double result = (i & ((1LL << significandbits) - 1)); // mask
-	result /= (1LL << significandbits); // convert back to float
-	result += 1.0f; //Add the one back on
+	unsigned significandbits = bits - expbits - 1;
+	unsigned long long maxExp = (1ULL << expbits) - 1;
+	unsigned long long fracMask = (1ULL << significandbits) - 1;
 
-	//Deal with the exponent
-	unsigned bias = (1 << (expbits - 1)) - 1;
-	long long shift = ((i >> significandbits) & ((1LL << expbits) - 1)) - bias;
+	unsigned long long expBits = (i >> significandbits) & maxExp;
+	unsigned long long fracBits = i & fracMask;
+	long double sign = ((i >> (bits - 1)) & 1ULL) ? -1.0L : 1.0L;
+
+	if (expBits == maxExp) {
+		return fracBits ? std::nanl("") : (sign * INFINITY);
+	}
+
+	long double result = static_cast<long double>(fracBits)
+			/ static_cast<long double>(1ULL << significandbits);
+	long long bias = (1LL << (expbits - 1)) - 1;
+	long long shift = 0;
+
+	if (expBits == 0) {
+		if (fracBits == 0) {
+			return sign * 0.0L;
+		}
+		// Subnormal number (no implicit leading 1)
+		shift = 1 - bias;
+	} else {
+		// Normalized number (implicit leading 1)
+		result += 1.0L;
+		shift = static_cast<long long>(expBits) - bias;
+	}
+
 	while (shift > 0) {
-		result *= 2.0;
+		result *= 2.0L;
 		shift--;
 	}
 	while (shift < 0) {
-		result /= 2.0;
+		result /= 2.0L;
 		shift++;
 	}
 
-	//Sign it
-	result *= (i >> (bits - 1)) & 1 ? -1.0 : 1.0;
-
-	return result;
+	return sign * result;
 }
 
 void Serializer::test() noexcept {
