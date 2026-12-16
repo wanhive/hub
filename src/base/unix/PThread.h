@@ -94,6 +94,7 @@ private:
 	pthread_t tid;
 	Task &task;
 	void *arg;
+	bool joined;
 	const bool detached;
 };
 

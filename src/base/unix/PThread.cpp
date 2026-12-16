@@ -29,21 +29,25 @@
 namespace wanhive {
 
 PThread::PThread(Task &task, void *arg, bool detached) :
-		tid { self() }, task { task }, arg { arg }, detached { detached } {
+		tid { self() }, task { task }, arg { arg }, joined { false }, detached {
+				detached } {
 	start();
 }
 
 PThread::~PThread() {
-
+	if (!detached && !joined) {
+		::pthread_join(tid, nullptr);
+	}
 }
 
 void* PThread::join() {
-	if (detached) {
+	if (detached || joined) {
 		throw Exception(EX_OPERATION);
 	} else {
 		void *ret;
 		auto status = ::pthread_join(tid, &ret);
 		if (status == 0) {
+			joined = true;
 			return ret;
 		} else {
 			throw SystemException(status);
