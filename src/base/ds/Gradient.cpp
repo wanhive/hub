@@ -28,12 +28,12 @@
 namespace {
 
 wanhive::RGB grayscale(double data) noexcept {
-	if (std::isnan(data) || data <= 0) {
+	if (std::isnan(data) || data <= 0.0) {
 		return {0, 0, 0};
-	} else if (data >= 1) {
+	} else if (data >= 1.0) {
 		return {255, 255, 255};
 	} else {
-		unsigned char value = static_cast<unsigned char>(data * 255);
+		auto value = static_cast<unsigned char>(data * 255.0 + 0.5);
 		return {value, value, value};
 	}
 }
@@ -47,15 +47,20 @@ wanhive::RGB colored(double data) noexcept {
 	unsigned idx2 { 0 };
 	double fractBetween { 0 };
 
-	if (std::isnan(data) || data <= 0) {
+	if (std::isnan(data) || data <= 0.0) {
 		idx1 = idx2 = 0;
-	} else if (data >= 1) {
+	} else if (data >= 1.0) {
 		idx1 = idx2 = NUM_COLORS - 1;
 	} else {
 		data = data * (NUM_COLORS - 1);
-		idx1 = data;
-		idx2 = idx1 + 1;
-		fractBetween = data - idx1;
+		idx1 = static_cast<unsigned>(data);
+		if (idx1 >= NUM_COLORS - 1) {
+			idx1 = idx2 = NUM_COLORS - 1;
+			fractBetween = 0.0;
+		} else {
+			idx2 = idx1 + 1;
+			fractBetween = data - idx1;
+		}
 	}
 
 	auto red = (colors[idx2][0] - colors[idx1][0]) * fractBetween
@@ -66,9 +71,9 @@ wanhive::RGB colored(double data) noexcept {
 			+ colors[idx1][2];
 
 	wanhive::RGB rgb;
-	rgb.red = static_cast<unsigned char>(red * 255);
-	rgb.green = static_cast<unsigned char>(green * 255);
-	rgb.blue = static_cast<unsigned char>(blue * 255);
+	rgb.red = static_cast<unsigned char>(red * 255.0 + 0.5);
+	rgb.green = static_cast<unsigned char>(green * 255.0 + 0.5);
+	rgb.blue = static_cast<unsigned char>(blue * 255.0 + 0.5);
 	return rgb;
 }
 
