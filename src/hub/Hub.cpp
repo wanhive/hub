@@ -938,7 +938,7 @@ bool Hub::service(Socket *socket) noexcept {
 			}
 		}
 		//-----------------------------------------------------------------
-		return socket->ready() || (ctx.inward && (count == limit));
+		return socket->ready() || (limit && (count == limit));
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);
 		return disable(socket);
