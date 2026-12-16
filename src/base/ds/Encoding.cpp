@@ -251,8 +251,8 @@ unsigned int Encoding::decodedLength64(unsigned int size) noexcept {
 
 unsigned int Encoding::base64Encode(char *dest, const void *src,
 		unsigned int srcLength, unsigned int destLength) noexcept {
-	if (!dest || (encodedLength64(srcLength) > destLength)
-			|| (srcLength && !src)) {
+	const auto required = encodedLength64(srcLength);
+	if (!dest || !required || (required > destLength) || (srcLength && !src)) {
 		return 0;
 	} else if (!srcLength) {
 		dest[0] = 0;
@@ -364,8 +364,8 @@ unsigned int Encoding::base64Decode(unsigned char *dest, const char *src,
 
 unsigned int Encoding::base32Encode(char *dest, const void *src,
 		unsigned int srcLength, unsigned int destLength) noexcept {
-	if (!dest || (encodedLength32(srcLength) > destLength)
-			|| (srcLength && !src)) {
+	const auto required = encodedLength32(srcLength);
+	if (!dest || !required || (required > destLength) || (srcLength && !src)) {
 		return 0;
 	} else if (!srcLength) {
 		dest[0] = 0;
@@ -466,7 +466,7 @@ unsigned int Encoding::base32Decode(unsigned char *dest, const char *src,
 	unsigned int length = 0;
 	unsigned long long buf = 1;
 	for (unsigned int index = 0; index < srcLength; ++index) {
-		auto c = decode32(toupper(src[index]));
+		auto c = decode32(std::toupper(static_cast<unsigned char>(src[index])));
 		if (c <= BASE32_MAX_VALUE) {
 			buf = buf << BASE32_GROUP_LENGTH | c;
 			//Received 40 bits, split it up into 5-bytes
@@ -511,8 +511,8 @@ unsigned int Encoding::base32Decode(unsigned char *dest, const char *src,
 
 unsigned int Encoding::base16Encode(char *dest, const void *src,
 		unsigned int srcLength, unsigned int destLength) noexcept {
-	if (!dest || (encodedLength16(srcLength) > destLength)
-			|| (srcLength && !src)) {
+	const auto required = encodedLength16(srcLength);
+	if (!dest || !required || (required > destLength) || (srcLength && !src)) {
 		return 0;
 	} else if (!srcLength) {
 		dest[0] = 0;
@@ -551,7 +551,7 @@ unsigned int Encoding::base16Decode(unsigned char *dest, const char *src,
 	unsigned int length = 0;
 	unsigned long long buf = 1;
 	for (unsigned int index = 0; index < srcLength; ++index) {
-		auto c = decode16(toupper(src[index]));
+		auto c = decode16(std::toupper(static_cast<unsigned char>(src[index])));
 		if (c <= BASE16_MAX_VALUE) {
 			buf = buf << BASE16_GROUP_LENGTH | c;
 			//Received 8 bits
@@ -599,8 +599,14 @@ unsigned int Encoding::decode(EncodingBase base, unsigned char *dest,
 
 unsigned int Encoding::encodedLength(EncodingBase base,
 		unsigned int size) noexcept {
+	if (base > ENC_BASE64) {
+		return 0;
+	}
 	auto &traits = TRAITS[base];
-	return (Twiddler::ceiling(size, traits.encoder) * traits.decoder) + 1;
+	auto blocks = (static_cast<unsigned long long>(size) + traits.encoder - 1)
+			/ traits.encoder;
+	auto total = (blocks * traits.decoder) + 1;
+	return (total <= UINT32_MAX) ? static_cast<unsigned int>(total) : 0;
 }
 
 unsigned int Encoding::decodedLength(EncodingBase base,
