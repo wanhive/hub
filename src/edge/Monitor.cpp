@@ -53,10 +53,7 @@ bool Monitor::call(unsigned long long id, unsigned int sqn,
 		unsigned int tokens) noexcept {
 	if (id == getUid()) {
 		return false;
-	}
-
-	auto message = Message::create();
-	if (message) {
+	} else if (auto message = Message::create(); message) {
 		edge.sqn = sqn;
 		edge.latency = (edge.id == id) ? edge.latency : 0;
 		edge.id = id;
@@ -67,12 +64,7 @@ bool Monitor::call(unsigned long long id, unsigned int sqn,
 		message->putHeader(header);
 		message->appendData32(tokens);
 		message->setDestination(0);
-		if (forward(message)) {
-			return true;
-		} else {
-			Message::recycle(message);
-			return false;
-		}
+		return forward(message, true);
 	} else {
 		return false;
 	}

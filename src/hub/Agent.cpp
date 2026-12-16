@@ -28,6 +28,7 @@
 #include "../base/unix/Time.h"
 #include "../util/commands.h"
 #include "../util/Random.h"
+#include <openssl/crypto.h>
 
 namespace {
 
@@ -194,7 +195,7 @@ void Agent::setPassword(const unsigned char *password, unsigned int length,
 		ctx.passwordLength = length;
 		ctx.rounds = rounds;
 	} else {
-		::memset(ctx.password, 0, sizeof(ctx.password));
+		OPENSSL_cleanse(ctx.password, sizeof(ctx.password));
 		ctx.passwordLength = 0;
 		ctx.rounds = 0;
 	}
@@ -218,21 +219,13 @@ double Agent::timestamp() const noexcept {
 bool Agent::subscribe(unsigned int topic) noexcept {
 	if (topic > Topic::MAX_ID) {
 		return false;
-	}
-
-	auto message = Message::create();
-	if (message) {
+	} else if (auto message = Message::create(); message) {
 		MessageHeader header;
 		header.setAddress(0, 0);
 		header.setControl(Message::HLEN, 0, topic);
 		header.setContext(WH_CMD_MULTICAST, WH_QLF_SUBSCRIBE, WH_AQLF_REQUEST);
 		message->putHeader(header);
-		if (forward(message)) {
-			return true;
-		} else {
-			Message::recycle(message);
-			return false;
-		}
+		return forward(message, true);
 	} else {
 		return false;
 	}
@@ -241,22 +234,14 @@ bool Agent::subscribe(unsigned int topic) noexcept {
 bool Agent::unsubscribe(unsigned int topic) noexcept {
 	if (topic > Topic::MAX_ID) {
 		return true;
-	}
-
-	auto message = Message::create();
-	if (message) {
+	} else if (auto message = Message::create(); message) {
 		MessageHeader header;
 		header.setAddress(0, 0);
 		header.setControl(Message::HLEN, 0, topic);
 		header.setContext(WH_CMD_MULTICAST, WH_QLF_UNSUBSCRIBE,
 				WH_AQLF_REQUEST);
 		message->putHeader(header);
-		if (forward(message)) {
-			return true;
-		} else {
-			Message::recycle(message);
-			return false;
-		}
+		return forward(message, true);
 	} else {
 		return false;
 	}
@@ -395,10 +380,10 @@ void Agent::initAuthentication() noexcept {
 			if (ctx.passkey) {
 				auto msg = createRegistrationRequest(true);
 				msg->setDestination(boot.auth->getUid());
-				Hub::forward(msg);
+				Hub::forward(msg, true);
 			} else {
 				//Message destination is correctly set
-				Hub::forward(createAuthenticationRequest());
+				Hub::forward(createAuthenticationRequest(), true);
 			}
 			WH_LOG_DEBUG("Authentication initiated");
 		}
@@ -437,7 +422,7 @@ void Agent::findRoot() noexcept {
 			disable(w);
 		} else {
 			msg->setDestination(boot.node->getUid());
-			Hub::forward(msg);
+			Hub::forward(msg, true);
 		}
 		//-----------------------------------------------------------------
 		setStage(WHC_TOKEN);
@@ -457,12 +442,12 @@ void Agent::initAuthorization() noexcept {
 		} else if (boot.auth) {
 			auto msg = createRegistrationRequest(false);
 			msg->setDestination(boot.auth->getUid());
-			Hub::forward(msg);
+			Hub::forward(msg, true);
 			WH_LOG_DEBUG("Initiating authorization");
 		} else {
 			auto msg = createRegistrationRequest(true);
 			msg->setDestination(boot.node->getUid());
-			Hub::forward(msg);
+			Hub::forward(msg, true);
 			WH_LOG_DEBUG("Initiating registration");
 		}
 	} catch (const BaseException &e) {
@@ -737,11 +722,12 @@ void Agent::clearIdentifiers() noexcept {
 }
 
 void Agent::clear() noexcept {
+	OPENSSL_cleanse(ctx.password, sizeof(ctx.password));
+	OPENSSL_cleanse(&boot.nonce, sizeof(boot.nonce));
 	ctx = { };
 	clearIdentifiers();
 	boot.auth = nullptr;
 	boot.node = nullptr;
-	memset(&boot.nonce, 0, sizeof(boot.nonce));
 	boot.count = 0;
 	boot.stage = WHC_IDENTIFY;
 	boot.connected = false;

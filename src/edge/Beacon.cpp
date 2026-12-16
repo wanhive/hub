@@ -73,22 +73,17 @@ bool Beacon::answer(Message *message) noexcept {
 }
 
 bool Beacon::transmit() noexcept {
-	auto message = Message::create();
-	if (!message) {
+	if (auto message = Message::create(); message) {
+		MessageHeader header;
+		prepare(header, ctx.channel);
+		message->putHeader(header);
+		message->appendDouble(Agent::timestamp());
+		message->setDestination(0);
+		return forward(message, true);
+	} else {
 		return false;
 	}
 
-	MessageHeader header;
-	prepare(header, ctx.channel);
-	message->putHeader(header);
-	message->appendDouble(Agent::timestamp());
-	message->setDestination(0);
-	if (forward(message)) {
-		return true;
-	} else {
-		Message::recycle(message);
-		return false;
-	}
 }
 
 void Beacon::setup() {
