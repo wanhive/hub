@@ -143,13 +143,19 @@ public:
 	static T* append(T *&array, unsigned int &size, unsigned int &limit,
 			const T &value) noexcept (NOTHROW) {
 		if (limit == size) {
+			unsigned int newSize = 0;
 			if (size < 4) {
-				size = 4;
+				newSize = 4;
+			} else if (size <= (UINT32_MAX >> 1)) {
+				newSize = (size << 1);
+			} else if constexpr (!NOTHROW) {
+				throw Exception(EX_OVERFLOW);
 			} else {
-				size <<= 1;
+				abort();
 			}
 
-			Memory::resize(array, size);
+			Memory::resize(array, newSize);
+			size = newSize;
 		}
 		array[limit++] = value;
 		return &array[limit - 1];
@@ -185,7 +191,7 @@ public:
 			p = nullptr;
 			return;
 		}
-#if _DEFAULT_SOURCE
+#if defined(_DEFAULT_SOURCE) && _DEFAULT_SOURCE
 		auto np = static_cast<T*>(::reallocarray(p, count, sizeof(T)));
 #else
 		T *np { };
