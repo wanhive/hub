@@ -29,6 +29,7 @@
 #include "unix/SystemException.h"
 #include <cerrno>
 #include <cstdio>
+#include <cstring>
 #include <sys/un.h>
 #include <sys/stat.h>
 
@@ -38,13 +39,15 @@ int Network::server(const char *service, SocketAddress &sa, bool blocking) {
 	SocketTraits traits = { AF_UNSPEC, SOCK_STREAM, 0, AI_PASSIVE };
 	DNS dns(nullptr, service, &traits);
 
+	int err = EINVAL;
 	const addrinfo *rp; //The iterator
 	//Try each address until we successfully bind(2).
 	while ((rp = dns.next())) {
-		auto sockType =
-				blocking ? rp->ai_socktype : rp->ai_socktype | SOCK_NONBLOCK;
+		auto sockType = rp->ai_socktype | SOCK_CLOEXEC
+				| (blocking ? 0 : SOCK_NONBLOCK);
 		auto sfd = ::socket(rp->ai_family, sockType, rp->ai_protocol);
 		if (sfd == -1) {
+			err = errno;
 			continue;
 		}
 
@@ -57,11 +60,12 @@ int Network::server(const char *service, SocketAddress &sa, bool blocking) {
 			return sfd; /* Success */
 		}
 
+		err = errno;
 		close(sfd); /* Close and continue */
 	}
 
 	//Something went wrong
-	throw SystemException();
+	throw SystemException(err);
 }
 
 int Network::connect(const char *name, const char *service, SocketAddress &sa,
@@ -69,14 +73,16 @@ int Network::connect(const char *name, const char *service, SocketAddress &sa,
 	SocketTraits traits = { AF_UNSPEC, SOCK_STREAM, 0, 0 };
 	DNS dns(name, service, &traits);
 
+	int err = EINVAL;
 	const addrinfo *rp; //The iterator
 	//Try each address until we successfully connect(2).
 	while ((rp = dns.next())) {
 		//Linux-specific, saves a system call
-		auto sockType =
-				blocking ? rp->ai_socktype : rp->ai_socktype | SOCK_NONBLOCK;
+		auto sockType = rp->ai_socktype | SOCK_CLOEXEC
+				| (blocking ? 0 : SOCK_NONBLOCK);
 		auto sfd = ::socket(rp->ai_family, sockType, rp->ai_protocol);
 		if (sfd == -1) {
+			err = errno;
 			continue;
 		}
 
@@ -87,11 +93,12 @@ int Network::connect(const char *name, const char *service, SocketAddress &sa,
 			return sfd; /* Success */
 		}
 
+		err = errno;
 		close(sfd); /* Close and continue */
 	}
 
 	//Something went wrong
-	throw SystemException();
+	throw SystemException(err);
 }
 
 int Network::connect(const NameInfo &ni, SocketAddress &sa, bool blocking) {
@@ -106,7 +113,7 @@ void Network::listen(int listener, int backlog) {
 
 int Network::accept(int listener, SocketAddress &sa, bool blocking) {
 	sa.length = sizeof(sockaddr_storage);
-	auto flags = blocking ? 0 : SOCK_NONBLOCK;
+	auto flags = SOCK_CLOEXEC | (blocking ? 0 : SOCK_NONBLOCK);
 	auto sfd = ::accept4(listener, (sockaddr*) &sa.address, &sa.length, flags);
 	if (sfd != -1) {
 		return sfd;
@@ -146,15 +153,19 @@ int Network::unixServer(const char *path, SocketAddress &sa, bool blocking) {
 		throw Exception(EX_NULL);
 	}
 
-	auto type = blocking ? SOCK_STREAM : (SOCK_STREAM | SOCK_NONBLOCK);
+	sockaddr_un local { };
+	if (::strlen(path) >= sizeof(local.sun_path)) {
+		throw Exception(EX_RANGE);
+	}
+
+	auto type = SOCK_STREAM | SOCK_CLOEXEC | (blocking ? 0 : SOCK_NONBLOCK);
 	auto sfd = ::socket(AF_UNIX, type, 0);
 	if (sfd == -1) {
 		throw SystemException();
 	}
 
-	sockaddr_un local { };
 	local.sun_family = AF_UNIX;
-	::strncpy(local.sun_path, path, sizeof(local.sun_path) - 1);
+	::memcpy(local.sun_path, path, ::strlen(path) + 1);
 
 	struct stat filestat;
 	if (::stat(local.sun_path, &filestat) == 0 && S_ISSOCK(filestat.st_mode)) {
@@ -163,8 +174,9 @@ int Network::unixServer(const char *path, SocketAddress &sa, bool blocking) {
 	}
 
 	if (::bind(sfd, (struct sockaddr*) &local, sizeof(local)) == -1) {
+		auto err = errno;
 		close(sfd);
-		throw SystemException();
+		throw SystemException(err);
 	}
 
 	::memcpy(&sa.address, &local, sizeof(local));
@@ -176,15 +188,20 @@ int Network::unixConnect(const char *path, SocketAddress &sa, bool blocking) {
 	if (!path) {
 		throw Exception(EX_NULL);
 	}
-	auto type = blocking ? SOCK_STREAM : (SOCK_STREAM | SOCK_NONBLOCK);
+
+	sockaddr_un remote { };
+	if (::strlen(path) >= sizeof(remote.sun_path)) {
+		throw Exception(EX_RANGE);
+	}
+
+	auto type = SOCK_STREAM | SOCK_CLOEXEC | (blocking ? 0 : SOCK_NONBLOCK);
 	auto sfd = ::socket(AF_UNIX, type, 0);
 	if (sfd == -1) {
 		throw SystemException();
 	}
 
-	sockaddr_un remote { };
 	remote.sun_family = AF_UNIX;
-	::strncpy(remote.sun_path, path, sizeof(remote.sun_path) - 1);
+	::memcpy(remote.sun_path, path, ::strlen(path) + 1);
 
 	auto ret = ::connect(sfd, (struct sockaddr*) &remote, sizeof(remote));
 	if (ret == 0 || (!blocking && errno == EINPROGRESS)) {
@@ -192,24 +209,31 @@ int Network::unixConnect(const char *path, SocketAddress &sa, bool blocking) {
 		sa.length = sizeof(remote);
 		return sfd;
 	} else {
+		auto err = errno;
 		close(sfd);
-		throw SystemException();
+		throw SystemException(err);
 	}
 }
 
 void Network::socketPair(int (&sv)[2], bool blocking) {
-	auto type = blocking ? SOCK_STREAM : (SOCK_STREAM | SOCK_NONBLOCK);
+	auto type = SOCK_STREAM | SOCK_CLOEXEC | (blocking ? 0 : SOCK_NONBLOCK);
 	if (::socketpair(AF_UNIX, type, 0, sv) == -1) {
 		throw SystemException();
 	}
 }
 
 size_t Network::read(int sfd, unsigned char *buf, size_t bytes, bool strict) {
+	if (!buf && bytes) {
+		throw Exception(EX_NULL);
+	}
 	auto toRecv = bytes;
 	size_t index = 0;
 	ssize_t n = 0;
 	while (toRecv != 0) {
 		if ((n = ::recv(sfd, buf + index, toRecv, 0)) == -1) {
+			if (errno == EINTR) {
+				continue;
+			}
 			throw SystemException();
 		} else if (n == 0) {
 			//Peer shutdown
@@ -227,11 +251,17 @@ size_t Network::read(int sfd, unsigned char *buf, size_t bytes, bool strict) {
 }
 
 size_t Network::write(int sfd, const unsigned char *buf, size_t bytes) {
+	if (!buf && bytes) {
+		throw Exception(EX_NULL);
+	}
 	auto toSend = bytes;
 	size_t index = 0;
 	ssize_t n = 0;
 	while (toSend != 0) {
 		if ((n = ::send(sfd, buf + index, toSend, MSG_NOSIGNAL)) == -1) {
+			if (errno == EINTR) {
+				continue;
+			}
 			throw SystemException();
 		} else {
 			toSend -= n;

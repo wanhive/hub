@@ -93,7 +93,7 @@ void DNS::getTraits(const addrinfo *info, SocketTraits &traits) noexcept {
 }
 
 void DNS::getAddress(const addrinfo *info, SocketAddress &sa) noexcept {
-	if (info) {
+	if (info && info->ai_addr && info->ai_addrlen <= sizeof(sa.address)) {
 		::memcpy(&sa.address, info->ai_addr, info->ai_addrlen);
 		sa.length = info->ai_addrlen;
 	} else {
