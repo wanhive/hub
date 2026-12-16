@@ -138,23 +138,31 @@ size_t Serializer::vpack(unsigned char *buf, const char *format,
 
 		case 's': // string
 			s = va_arg(ap, const char*);
-			len = strlen(s) & 0xffff;
-			packi16(buf, len);
-			buf += sizeof(uint16_t);
-			packib(buf, (const unsigned char*) s, len);
-			buf += len;
+			len = s ? strlen(s) : 0;
+			if (s && (len <= 0xffffu)) {
+				packi16(buf, len);
+				buf += sizeof(uint16_t);
+				packib(buf, (const unsigned char*) s, len);
+				buf += len;
+			} else {
+				return 0;
+			}
 			break;
 
 		case 'b': // blob
 			b = va_arg(ap, const unsigned char*);
-			packi16(buf, len);
-			buf += sizeof(uint16_t);
-			packib(buf, b, len);
-			buf += len;
+			if (b && (len <= 0xffffu)) {
+				packi16(buf, len);
+				buf += sizeof(uint16_t);
+				packib(buf, b, len);
+				buf += len;
+			} else {
+				return 0;
+			}
 			break;
 
 		default:
-			if (isdigit(*format)) {
+			if (isdigit(static_cast<unsigned char>(*format))) {
 				//Track the string/blob size
 				len = len * 10 + (*format - '0');
 			} else {
@@ -163,11 +171,11 @@ size_t Serializer::vpack(unsigned char *buf, const char *format,
 			}
 			break;
 		}
-		if (!isdigit(*format)) {
+		if (!isdigit(static_cast<unsigned char>(*format))) {
 			len = 0;
 		}
 	}
-	return (buf - mark);
+	return static_cast<size_t>(buf - mark);
 }
 
 size_t Serializer::pack(unsigned char *buf, size_t size, const char *format,
@@ -214,7 +222,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 		switch (*format) {
 		case 'c': // 8-bit
 			c = (int8_t) va_arg(ap, int); // promoted
-			if (buf + sizeof(int8_t) <= end) {
+			if (sizeof(int8_t) <= static_cast<size_t>(end - buf)) {
 				*buf++ = c;
 			} else {
 				return 0;
@@ -223,7 +231,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'C': // 8-bit unsigned
 			C = (uint8_t) va_arg(ap, unsigned int); // promoted
-			if (buf + sizeof(uint8_t) <= end) {
+			if (sizeof(uint8_t) <= static_cast<size_t>(end - buf)) {
 				*buf++ = C;
 			} else {
 				return 0;
@@ -232,7 +240,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'h': // 16-bit
 			h = (int16_t) va_arg(ap, int);
-			if (buf + sizeof(int16_t) <= end) {
+			if (sizeof(int16_t) <= static_cast<size_t>(end - buf)) {
 				packi16(buf, h);
 				buf += sizeof(int16_t);
 			} else {
@@ -242,7 +250,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'H': // 16-bit unsigned
 			H = (uint16_t) va_arg(ap, unsigned int);
-			if (buf + sizeof(uint16_t) <= end) {
+			if (sizeof(uint16_t) <= static_cast<size_t>(end - buf)) {
 				packi16(buf, H);
 				buf += sizeof(uint16_t);
 			} else {
@@ -252,7 +260,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'l': // 32-bit
 			l = va_arg(ap, int32_t);
-			if (buf + sizeof(int32_t) <= end) {
+			if (sizeof(int32_t) <= static_cast<size_t>(end - buf)) {
 				packi32(buf, l);
 				buf += sizeof(int32_t);
 			} else {
@@ -262,7 +270,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'L': // 32-bit unsigned
 			L = va_arg(ap, uint32_t);
-			if (buf + sizeof(uint32_t) <= end) {
+			if (sizeof(uint32_t) <= static_cast<size_t>(end - buf)) {
 				packi32(buf, L);
 				buf += sizeof(uint32_t);
 			} else {
@@ -272,7 +280,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'q': // 64-bit
 			q = va_arg(ap, int64_t);
-			if (buf + sizeof(int64_t) <= end) {
+			if (sizeof(int64_t) <= static_cast<size_t>(end - buf)) {
 				packi64(buf, q);
 				buf += sizeof(int64_t);
 			} else {
@@ -282,7 +290,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'Q': // 64-bit unsigned
 			Q = va_arg(ap, uint64_t);
-			if (buf + sizeof(uint64_t) <= end) {
+			if (sizeof(uint64_t) <= static_cast<size_t>(end - buf)) {
 				packi64(buf, Q);
 				buf += sizeof(uint64_t);
 			} else {
@@ -292,7 +300,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'f': // float-16
 			f = (float) va_arg(ap, double); // promoted
-			if (buf + sizeof(uint16_t) <= end) {
+			if (sizeof(uint16_t) <= static_cast<size_t>(end - buf)) {
 				packf16(buf, f);
 				buf += sizeof(uint16_t);
 			} else {
@@ -302,7 +310,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'd': // float-32
 			d = (float) va_arg(ap, double); // promoted
-			if (buf + sizeof(uint32_t) <= end) {
+			if (sizeof(uint32_t) <= static_cast<size_t>(end - buf)) {
 				packf32(buf, d);
 				buf += sizeof(uint32_t);
 			} else {
@@ -312,7 +320,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'g': // float-64
 			g = va_arg(ap, double);
-			if (buf + sizeof(uint64_t) <= end) {
+			if (sizeof(uint64_t) <= static_cast<size_t>(end - buf)) {
 				packf64(buf, g);
 				buf += sizeof(uint64_t);
 			} else {
@@ -322,8 +330,10 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 's': // string
 			s = va_arg(ap, const char*);
-			len = strlen(s) & 0xffff;
-			if (buf + sizeof(uint16_t) + len <= end) {
+			len = s ? (strlen(s)) : 0;
+			if (s && (len <= 0xffffu)
+					&& ((sizeof(uint16_t) + len)
+							<= static_cast<size_t>(end - buf))) {
 				packi16(buf, len);
 				buf += sizeof(uint16_t);
 				packib(buf, (const unsigned char*) s, len);
@@ -335,7 +345,9 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 
 		case 'b': // blob
 			b = va_arg(ap, const unsigned char*);
-			if (buf + sizeof(uint16_t) + len <= end) {
+			if (b && (len <= 0xffffu)
+					&& ((sizeof(uint16_t) + len)
+							<= static_cast<size_t>(end - buf))) {
 				packi16(buf, len);
 				buf += sizeof(uint16_t);
 				packib(buf, b, len);
@@ -346,7 +358,7 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 			break;
 
 		default:
-			if (isdigit(*format)) {
+			if (isdigit(static_cast<unsigned char>(*format))) {
 				//Track the string/blob size
 				len = len * 10 + (*format - '0');
 			} else {
@@ -355,11 +367,11 @@ size_t Serializer::vpack(unsigned char *buf, size_t size, const char *format,
 			}
 			break;
 		}
-		if (!isdigit(*format)) {
+		if (!isdigit(static_cast<unsigned char>(*format))) {
 			len = 0;
 		}
 	}
-	return (buf - mark);
+	return static_cast<size_t>(buf - mark);
 }
 
 size_t Serializer::unpack(const unsigned char *buf, const char *format,
@@ -495,7 +507,7 @@ size_t Serializer::vunpack(const unsigned char *buf, const char *format,
 			break;
 
 		default:
-			if (isdigit(*format)) {
+			if (isdigit(static_cast<unsigned char>(*format))) {
 				//Track the max string/blob len
 				maxLength = maxLength * 10 + (*format - '0');
 			} else {
@@ -505,12 +517,12 @@ size_t Serializer::vunpack(const unsigned char *buf, const char *format,
 			break;
 		}
 
-		if (!isdigit(*format)) {
+		if (!isdigit(static_cast<unsigned char>(*format))) {
 			maxLength = 0;
 		}
 	}
 
-	return (buf - mark);
+	return static_cast<size_t>(buf - mark);
 }
 
 size_t Serializer::unpack(const unsigned char *buf, size_t size,
@@ -557,7 +569,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 		switch (*format) {
 		case 'c': // 8-bit
 			c = va_arg(ap, int8_t*);
-			if (buf + sizeof(int8_t) <= end) {
+			if (sizeof(int8_t) <= static_cast<size_t>(end - buf)) {
 				*c = unpacki8(buf);
 				buf += sizeof(int8_t);
 			} else {
@@ -567,7 +579,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'C': // 8-bit unsigned
 			C = va_arg(ap, uint8_t*);
-			if (buf + sizeof(uint8_t) <= end) {
+			if (sizeof(uint8_t) <= static_cast<size_t>(end - buf)) {
 				*C = unpacku8(buf);
 				buf += sizeof(uint8_t);
 			} else {
@@ -577,7 +589,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'h': // 16-bit
 			h = va_arg(ap, int16_t*);
-			if (buf + sizeof(int16_t) <= end) {
+			if (sizeof(int16_t) <= static_cast<size_t>(end - buf)) {
 				*h = unpacki16(buf);
 				buf += sizeof(int16_t);
 			} else {
@@ -587,7 +599,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'H': // 16-bit unsigned
 			H = va_arg(ap, uint16_t*);
-			if (buf + sizeof(uint16_t) <= end) {
+			if (sizeof(uint16_t) <= static_cast<size_t>(end - buf)) {
 				*H = unpacku16(buf);
 				buf += sizeof(uint16_t);
 			} else {
@@ -597,7 +609,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'l': // 32-bit
 			l = va_arg(ap, int32_t*);
-			if (buf + sizeof(int32_t) <= end) {
+			if (sizeof(int32_t) <= static_cast<size_t>(end - buf)) {
 				*l = unpacki32(buf);
 				buf += sizeof(int32_t);
 			} else {
@@ -607,7 +619,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'L': // 32-bit unsigned
 			L = va_arg(ap, uint32_t*);
-			if (buf + sizeof(uint32_t) <= end) {
+			if (sizeof(uint32_t) <= static_cast<size_t>(end - buf)) {
 				*L = unpacku32(buf);
 				buf += sizeof(uint32_t);
 			} else {
@@ -617,7 +629,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'q': // 64-bit
 			q = va_arg(ap, int64_t*);
-			if (buf + sizeof(int64_t) <= end) {
+			if (sizeof(int64_t) <= static_cast<size_t>(end - buf)) {
 				*q = unpacki64(buf);
 				buf += sizeof(int64_t);
 			} else {
@@ -627,7 +639,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'Q': // 64-bit unsigned
 			Q = va_arg(ap, uint64_t*);
-			if (buf + sizeof(uint64_t) <= end) {
+			if (sizeof(uint64_t) <= static_cast<size_t>(end - buf)) {
 				*Q = unpacku64(buf);
 				buf += sizeof(uint64_t);
 			} else {
@@ -637,7 +649,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'f': // float-16
 			f = va_arg(ap, float*);
-			if (buf + sizeof(uint16_t) <= end) {
+			if (sizeof(uint16_t) <= static_cast<size_t>(end - buf)) {
 				*f = unpackf16(buf);
 				buf += sizeof(uint16_t);
 			} else {
@@ -647,7 +659,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'd': // float-32
 			d = va_arg(ap, float*);
-			if (buf + sizeof(uint32_t) <= end) {
+			if (sizeof(uint32_t) <= static_cast<size_t>(end - buf)) {
 				*d = unpackf32(buf);
 				buf += sizeof(uint32_t);
 			} else {
@@ -657,7 +669,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'g': // float-64
 			g = va_arg(ap, double*);
-			if (buf + sizeof(uint64_t) <= end) {
+			if (sizeof(uint64_t) <= static_cast<size_t>(end - buf)) {
 				*g = (double) unpackf64(buf);
 				buf += sizeof(uint64_t);
 			} else {
@@ -667,14 +679,15 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 's': // string
 			s = va_arg(ap, char*);
-			if (buf + sizeof(uint16_t) <= end) {
+			if (sizeof(uint16_t) <= static_cast<size_t>(end - buf)) {
 				length = unpacku16(buf);
 				buf += sizeof(uint16_t);
 			} else {
 				return 0;
 			}
 
-			if ((buf + length <= end) && (!maxLength || length < maxLength)) {
+			if ((length <= static_cast<size_t>(end - buf))
+					&& (!maxLength || length < maxLength)) {
 				packib((unsigned char*) s, buf, length);
 				s[length] = '\0';
 				buf += length;
@@ -685,14 +698,15 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 
 		case 'b': // blob
 			b = va_arg(ap, unsigned char*);
-			if (buf + sizeof(uint16_t) <= end) {
+			if (sizeof(uint16_t) <= static_cast<size_t>(end - buf)) {
 				length = unpacku16(buf);
 				buf += sizeof(uint16_t);
 			} else {
 				return 0;
 			}
 
-			if ((buf + length <= end) && (!maxLength || length <= maxLength)) {
+			if ((length <= static_cast<size_t>(end - buf))
+					&& (!maxLength || length <= maxLength)) {
 				packib(b, buf, length);
 				buf += length;
 			} else {
@@ -701,7 +715,7 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 			break;
 
 		default:
-			if (isdigit(*format)) {
+			if (isdigit(static_cast<unsigned char>(*format))) {
 				//Track max string/blob len
 				maxLength = maxLength * 10 + (*format - '0');
 			} else {
@@ -711,12 +725,12 @@ size_t Serializer::vunpack(const unsigned char *buf, size_t size,
 			break;
 		}
 
-		if (!isdigit(*format)) {
+		if (!isdigit(static_cast<unsigned char>(*format))) {
 			maxLength = 0;
 		}
 	}
 
-	return (buf - mark);
+	return static_cast<size_t>(buf - mark);
 }
 
 void Serializer::packib(unsigned char *dest, const unsigned char *src,
@@ -893,7 +907,13 @@ unsigned long long Serializer::pack754(long double f, unsigned bits,
 	}
 
 	unsigned long long significand = static_cast<unsigned long long>(fnorm
-			* ((1ULL << significandbits) + 0.5L));
+			* (1ULL << significandbits) + 0.5L);
+	if (significand >= (1ULL << significandbits)) {
+		significand = 0;
+		if (++exp >= static_cast<long long>(maxExp)) {
+			return (sign << (bits - 1)) | (maxExp << significandbits);
+		}
+	}
 	return (sign << (bits - 1))
 			| (static_cast<unsigned long long>(exp) << significandbits)
 			| significand;
