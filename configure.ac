@@ -26,30 +26,32 @@ AC_PROG_CXX([g++])
 AC_PROG_CC([gcc])
 ## https://www.gnu.org/software/autoconf-archive/ax_cxx_compile_stdcxx.html
 AX_CXX_COMPILE_STDCXX(20, [noext], [mandatory])
+## https://www.gnu.org/software/autoconf-archive/ax_pthread.html
+AX_PTHREAD([
+	CXX="$PTHREAD_CXX"
+	CC="$PTHREAD_CC"
+], [
+	AC_MSG_ERROR([POSIX threads support is required.])
+])
 AM_PROG_AR
 
 # Checks for libraries.
 LT_INIT
-AC_CHECK_LIB([crypto], [BN_clear_free], , [AC_MSG_ERROR([libcrypto not found.])])
-AC_CHECK_LIB([pq], [PQfinish], , [AC_MSG_ERROR([libpq not found.])])
-AC_CHECK_LIB([pthread], [pthread_create], , [AC_MSG_ERROR([libpthread not found.])])
-AC_CHECK_LIB([sqlite3], [sqlite3_open_v2], , [AC_MSG_ERROR([libsqlite3 not found.])])
-AC_CHECK_LIB([ssl], [OPENSSL_init_ssl], , [AC_MSG_ERROR([libssl not found.])])
 
 # Check for packages.
 LIBPQ_VERSION=16.0.0
-AC_SUBST(LIBPQ_VERSION)
+AC_SUBST([LIBPQ_VERSION])
 OPENSSL_VERSION=3.5.0
-AC_SUBST(OPENSSL_VERSION)
+AC_SUBST([OPENSSL_VERSION])
 SQLITE3_VERSION=3.35.0
-AC_SUBST(SQLITE3_VERSION)
+AC_SUBST([SQLITE3_VERSION])
 
 PKG_CHECK_MODULES([LIBPQ], [libpq >= $LIBPQ_VERSION], , [AC_MSG_ERROR([Incompatible libpq version.])])
 PKG_CHECK_MODULES([OPENSSL], [openssl >= $OPENSSL_VERSION], , [AC_MSG_ERROR([Incompatible OpenSSL version.])])
 PKG_CHECK_MODULES([SQLITE3], [sqlite3 >= $SQLITE3_VERSION], , [AC_MSG_ERROR([Incompatible SQLite3 version.])])
 
 # Checks for header files.
-AC_CHECK_HEADERS([arpa/inet.h fcntl.h mntent.h netdb.h sys/file.h sys/time.h syslog.h termios.h unistd.h], ,[AC_MSG_ERROR([Header files missing.])])
+AC_CHECK_HEADERS([fcntl.h mntent.h netdb.h sys/file.h sys/time.h syslog.h termios.h unistd.h], , [AC_MSG_ERROR([Header files missing.])])
 
 # Checks for typedefs, structures, and compiler characteristics.
 AC_CHECK_HEADER_STDBOOL
@@ -62,7 +64,6 @@ AC_TYPE_INT8_T
 AC_TYPE_MODE_T
 AC_TYPE_OFF_T
 AC_TYPE_PID_T
-AC_C_RESTRICT
 AC_TYPE_SIZE_T
 AC_TYPE_SSIZE_T
 AC_CHECK_MEMBERS([struct stat.st_rdev])

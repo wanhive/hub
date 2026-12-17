@@ -8,7 +8,7 @@ Name: @PACKAGE@
 Description: Wanhive Hub development library
 URL: @PACKAGE_URL@
 Version: @VERSION@
-Requires.private: libpq >= @LIBPQ_VERSION@ openssl >= @OPENSSL_VERSION@ sqlite3 >= @SQLITE3_VERSION@
-Cflags: -I${includedir}
+Requires: libpq >= @LIBPQ_VERSION@ openssl >= @OPENSSL_VERSION@ sqlite3 >= @SQLITE3_VERSION@
+Cflags: -I${includedir} @PTHREAD_CFLAGS@
 Libs: -L${libdir} -lwanhive
-Libs.private: -lpthread
+Libs.private: @PTHREAD_LIBS@

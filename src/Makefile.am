@@ -139,6 +139,12 @@ WH_TOPHEADERS = wanhive.h wanhive-base.h wanhive-edge.h wanhive-hub.h \
 
 # --- SOURCE FILES DECLARATIONS END ---
 
+AM_CPPFLAGS = \
+	$(PTHREAD_CFLAGS) \
+	$(LIBPQ_CFLAGS) \
+	$(OPENSSL_CFLAGS) \
+	$(SQLITE3_CFLAGS)
+
 AM_CXXFLAGS = -Wall -Werror
 
 if WH_WITH_EXECUTABLES
@@ -148,13 +154,19 @@ wanhive_SOURCES = $(WH_APPHEADERS) $(WH_APPSOURCES) \
 	$(WH_TESTHEADERS) $(WH_TESTSOURCES) \
 	$(WH_VERHEADERS)
 wanhive_CXXFLAGS = -Wall
-wanhive_LDADD = libwanhive.la
+wanhive_LDADD = libwanhive.la $(PTHREAD_LIBS) $(LIBPQ_LIBS)
 endif
 
 lib_LTLIBRARIES = libwanhive.la
-libwanhive_la_CXXFLAGS = $(AM_CXXFLAGS) -DWH_CONF_SYSTEM_BASE='"@sysconfdir@"'
+libwanhive_la_CPPFLAGS = $(AM_CPPFLAGS) -DWH_CONF_SYSTEM_BASE='"@sysconfdir@"'
+libwanhive_la_CXXFLAGS = $(AM_CXXFLAGS)
 # https://www.gnu.org/software/libtool/manual/html_node/Updating-version-info.html
 libwanhive_la_LDFLAGS = -version-info @WH_LIB_VERSION@
+libwanhive_la_LIBADD = \
+	$(PTHREAD_LIBS) \
+	$(LIBPQ_LIBS) \
+	$(OPENSSL_LIBS) \
+	$(SQLITE3_LIBS)
 libwanhive_la_SOURCES = $(WH_BASEHEADERS) $(WH_BASESOURCES) \
 	$(WH_EDGEHEADERS) $(WH_EDGESOURCES) \
 	$(WH_HUBHEADERS) $(WH_HUBSOURCES) \
