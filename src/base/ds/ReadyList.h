@@ -217,23 +217,6 @@ public:
 	}
 	//-----------------------------------------------------------------
 	/**
-	 * Expands container's capacity.
-	 * @throw
-	 */
-	void expand() noexcept (NOTHROW) {
-		unsigned int newCapacity = 0;
-		if (!_capacity) {
-			newCapacity = 16;
-		} else if (_capacity <= (UINT32_MAX >> 1)) {
-			newCapacity = (_capacity << 1);
-		} else if constexpr (!NOTHROW) {
-			throw Exception(EX_OVERFLOW);
-		} else {
-			abort();
-		}
-		resize(newCapacity);
-	}
-	/**
 	 * Shrinks the container if it is sparsely populated and it is larger than
 	 * the given threshold.
 	 * @param threshold threshold's value
@@ -245,6 +228,20 @@ public:
 		}
 	}
 private:
+	void expand() noexcept (NOTHROW) {
+		unsigned int newCapacity = 0;
+		if (!_capacity) {
+			newCapacity = 16;
+		} else if (_capacity <= (UINT_MAX >> 1)) {
+			newCapacity = (_capacity << 1);
+		} else if constexpr (!NOTHROW) {
+			throw Exception(EX_OVERFLOW);
+		} else {
+			abort();
+		}
+		resize(newCapacity);
+	}
+
 	void removeAtIndex(unsigned int index) noexcept {
 		storage[index] = storage[--_limit];
 	}

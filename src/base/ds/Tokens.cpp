@@ -23,11 +23,11 @@
  */
 
 #include "Tokens.h"
-#include <cstdint>
+#include <climits>
 
 namespace {
 
-constexpr unsigned long long TB_LIMIT = UINT64_MAX;
+constexpr unsigned long long TB_LIMIT = UINT_MAX;
 
 }  // namespace
 
@@ -55,7 +55,7 @@ void Tokens::fill(unsigned int count) noexcept {
 unsigned int Tokens::drain() noexcept {
 	auto result = Counter::getCount();
 	Counter::setCount(0);
-	return result;
+	return static_cast<unsigned int>(result);
 }
 
 bool Tokens::take(unsigned int count) noexcept {
@@ -72,7 +72,7 @@ bool Tokens::add(unsigned int count) noexcept {
 }
 
 unsigned int Tokens::available() const noexcept {
-	return Counter::getCount();
+	return static_cast<unsigned int>(Counter::getCount());
 }
 
 } /* namespace wanhive */

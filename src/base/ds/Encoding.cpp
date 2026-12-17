@@ -59,6 +59,7 @@
 #include "Encoding.h"
 #include "Twiddler.h"
 #include <cctype>
+#include <climits>
 #include <cstdio>
 #include <cstring>
 
@@ -606,7 +607,7 @@ unsigned int Encoding::encodedLength(EncodingBase base,
 	auto blocks = (static_cast<unsigned long long>(size) + traits.encoder - 1)
 			/ traits.encoder;
 	auto total = (blocks * traits.decoder) + 1;
-	return (total <= UINT32_MAX) ? static_cast<unsigned int>(total) : 0;
+	return (total <= UINT_MAX) ? static_cast<unsigned int>(total) : 0;
 }
 
 unsigned int Encoding::decodedLength(EncodingBase base,

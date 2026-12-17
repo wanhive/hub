@@ -27,6 +27,7 @@
 #include "Exception.h"
 #include "NonCopyable.h"
 #include "reflect.h"
+#include <climits>
 #include <cstdint>
 #include <cstdlib>
 
@@ -208,7 +209,7 @@ private:
 		unsigned int newSize = 0;
 		if (size < 4) {
 			newSize = 4;
-		} else if (size <= (UINT32_MAX >> 1)) {
+		} else if (size <= (UINT_MAX >> 1)) {
 			newSize = (size << 1);
 		} else if constexpr (!NOTHROW) {
 			throw Exception(EX_OVERFLOW);
