@@ -25,7 +25,7 @@
 #ifndef WH_BASE_DB_POSTGRES_H_
 #define WH_BASE_DB_POSTGRES_H_
 #include "../common/NonCopyable.h"
-#include <postgresql/libpq-fe.h>
+#include <libpq-fe.h>
 
 /*! @namespace wanhive */
 namespace wanhive {
