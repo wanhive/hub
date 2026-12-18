@@ -106,8 +106,8 @@ int Network::connect(const NameInfo &ni, SocketAddress &sa, bool blocking) {
 }
 
 void Network::listen(int listener, unsigned int backlog) {
-	int queue = (backlog > SOMAXCONN) ? SOMAXCONN : static_cast<int>(backlog);
-	if (::listen(listener, queue) == -1) {
+	backlog = (backlog > SOMAXCONN) ? SOMAXCONN : backlog;
+	if (::listen(listener, static_cast<int>(backlog)) == -1) {
 		throw SystemException();
 	}
 }
