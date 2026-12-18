@@ -23,12 +23,13 @@
  */
 
 #include "Socket.h"
-#include "Hub.h"
+#include "../base/Network.h"
 #include "../base/Selector.h"
 #include "../base/ds/Twiddler.h"
 #include "../base/security/CryptoUtils.h"
 #include "../base/unix/SystemException.h"
-#include <errno.h>
+#include "Hub.h"
+#include <cerrno>
 
 namespace wanhive {
 
@@ -71,7 +72,8 @@ Socket::Socket(const NameInfo &ni, bool blocking, int timeout) :
 	}
 }
 
-Socket::Socket(const char *service, int backlog, bool isUnix, bool blocking) :
+Socket::Socket(const char *service, unsigned int backlog, bool isUnix,
+		bool blocking) :
 		Pooled { 0 } {
 	try {
 		egress.rewind();
@@ -125,7 +127,6 @@ bool Socket::drain() noexcept {
 }
 
 void Socket::start() {
-
 }
 
 void Socket::stop() noexcept {
@@ -201,7 +202,7 @@ Socket* Socket::accept(bool blocking) {
 		SocketAddress sa;
 		sfd = Network::accept(Descriptor::get(), sa, blocking);
 		if (sfd == -1) {
-			clearEvents(IO_READ); //Would block
+			clearEvents(IO_READ); // Would block
 			return nullptr;
 		}
 		auto s = new Socket(sfd);
@@ -297,7 +298,7 @@ void Socket::setSSLContext(SSLContext *ctx) noexcept {
 ssize_t Socket::socketRead() {
 	ssize_t nRecv = 0;
 	CircularBufferVector<unsigned char> vector;
-	//Receive data into the read buffer
+	// Receive data into the read buffer
 	if (in.getWritable(vector)) {
 		auto count = (vector.part[1].length) ? 2 : 1;
 		iovec iovs[2] = { { vector.part[0].base, vector.part[0].length }, {
@@ -317,7 +318,7 @@ ssize_t Socket::socketWrite() {
 		offload(nSent);
 		return nSent;
 	} else {
-		//Nothing queued up
+		// Nothing queued up
 		clearFlags(WATCHER_OUT);
 		return 0;
 	}
@@ -334,7 +335,7 @@ ssize_t Socket::secureRead() {
 
 	ssize_t nRecv = 0;
 	CircularBufferVector<unsigned char> vector;
-	//Receive data into both the segments
+	// Receive data into both the segments
 	if (in.getWritable(vector)) {
 		CryptoUtils::clearErrors();
 		for (unsigned int i = 0; i < 2; i++) {
@@ -349,7 +350,7 @@ ssize_t Socket::secureRead() {
 			}
 			nRecv += received;
 			in.skipWrite(received);
-			if ((size_t) received != length) { //Partial read
+			if ((size_t) received != length) { // Partial read
 				break;
 			}
 		}
@@ -519,12 +520,12 @@ unsigned int Socket::post() noexcept {
 		CircularBufferVector<Message*> vector;
 		auto space = out.getReadable(vector);
 		if (space) {
-			egress.clear(); //Reset for writing
-			space = Twiddler::min(space, egress.capacity()); //Adjust
+			egress.clear(); // Reset for writing
+			space = Twiddler::min(space, egress.capacity()); // Adjust
 
 			auto iovecs = egress.offset();
 			unsigned int count = 0;
-			for (unsigned int i = 0; i < 2; ++i) { //Two parts
+			for (unsigned int i = 0; i < 2; ++i) { // Two parts
 				auto &mvecs = vector.part[i];
 				for (size_t j = 0; ((j < mvecs.length) && (count < space));
 						++j) {
@@ -536,8 +537,8 @@ unsigned int Socket::post() noexcept {
 				}
 			}
 			traffic.out += count;
-			egress.setIndex(count); //Update the index
-			egress.rewind(); //Prepare for reading
+			egress.setIndex(count); // Update the index
+			egress.rewind();		// Prepare for reading
 		}
 	}
 
@@ -553,7 +554,7 @@ void Socket::offload(size_t bytes) noexcept {
 		auto &iov = iovecs[index];
 		sum += iov.iov_len;
 		if (sum > bytes) {
-			//This IOVEC has been consumed partially
+			// This IOVEC has been consumed partially
 			auto length = iov.iov_len;
 			iov.iov_len = (sum - bytes);
 			iov.iov_base = ((unsigned char*) (iov.iov_base))
@@ -561,7 +562,7 @@ void Socket::offload(size_t bytes) noexcept {
 			break;
 		}
 
-		//We have sent this message, recycle it
+		// We have sent this message, recycle it
 		Message *msg = nullptr;
 		out.get(msg);
 		Message::recycle(msg);

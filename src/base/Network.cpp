@@ -30,8 +30,8 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
-#include <sys/un.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 
 namespace wanhive {
 
@@ -40,8 +40,8 @@ int Network::server(const char *service, SocketAddress &sa, bool blocking) {
 	DNS dns(nullptr, service, &traits);
 
 	int err = EINVAL;
-	const addrinfo *rp; //The iterator
-	//Try each address until we successfully bind(2).
+	const addrinfo *rp; // The iterator
+	// Try each address until we successfully bind(2).
 	while ((rp = dns.next())) {
 		auto sockType = rp->ai_socktype | SOCK_CLOEXEC
 				| (blocking ? 0 : SOCK_NONBLOCK);
@@ -64,7 +64,7 @@ int Network::server(const char *service, SocketAddress &sa, bool blocking) {
 		close(sfd); /* Close and continue */
 	}
 
-	//Something went wrong
+	// Something went wrong
 	throw SystemException(err);
 }
 
@@ -74,10 +74,10 @@ int Network::connect(const char *name, const char *service, SocketAddress &sa,
 	DNS dns(name, service, &traits);
 
 	int err = EINVAL;
-	const addrinfo *rp; //The iterator
-	//Try each address until we successfully connect(2).
+	const addrinfo *rp; // The iterator
+	// Try each address until we successfully connect(2).
 	while ((rp = dns.next())) {
-		//Linux-specific, saves a system call
+		// Linux-specific, saves a system call
 		auto sockType = rp->ai_socktype | SOCK_CLOEXEC
 				| (blocking ? 0 : SOCK_NONBLOCK);
 		auto sfd = ::socket(rp->ai_family, sockType, rp->ai_protocol);
@@ -97,7 +97,7 @@ int Network::connect(const char *name, const char *service, SocketAddress &sa,
 		close(sfd); /* Close and continue */
 	}
 
-	//Something went wrong
+	// Something went wrong
 	throw SystemException(err);
 }
 
@@ -105,8 +105,9 @@ int Network::connect(const NameInfo &ni, SocketAddress &sa, bool blocking) {
 	return connect(ni.host, ni.service, sa, blocking);
 }
 
-void Network::listen(int listener, int backlog) {
-	if (::listen(listener, backlog) == -1) {
+void Network::listen(int listener, unsigned int backlog) {
+	int queue = (backlog > SOMAXCONN) ? SOMAXCONN : static_cast<int>(backlog);
+	if (::listen(listener, queue) == -1) {
 		throw SystemException();
 	}
 }
@@ -169,7 +170,7 @@ int Network::unixServer(const char *path, SocketAddress &sa, bool blocking) {
 
 	struct stat filestat;
 	if (::stat(local.sun_path, &filestat) == 0 && S_ISSOCK(filestat.st_mode)) {
-		//Unlink only if the given file is a valid unix domain socket file
+		// Unlink only if the given file is a valid unix domain socket file
 		::unlink(local.sun_path);
 	}
 
@@ -236,7 +237,7 @@ size_t Network::read(int sfd, unsigned char *buf, size_t bytes, bool strict) {
 			}
 			throw SystemException();
 		} else if (n == 0) {
-			//Peer shutdown
+			// Peer shutdown
 			if (strict && bytes) {
 				throw Exception(EX_RESOURCE);
 			} else {

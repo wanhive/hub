@@ -24,15 +24,15 @@
 
 #ifndef WH_HUB_SOCKET_H_
 #define WH_HUB_SOCKET_H_
-#include "Topic.h"
-#include "../base/Network.h"
 #include "../base/common/Source.h"
 #include "../base/ds/Pooled.h"
 #include "../base/ds/StaticBuffer.h"
 #include "../base/ds/StaticCircularBuffer.h"
+#include "../base/ipc/inet.h"
 #include "../base/security/SSLContext.h"
 #include "../reactor/Watcher.h"
 #include "../util/Message.h"
+#include "Topic.h"
 
 /*! @namespace wanhive */
 namespace wanhive {
@@ -50,7 +50,7 @@ enum SocketFlag : uint32_t {
  * Enumeration of socket types
  */
 enum SocketType {
-	SOCKET_LISTENER = 1,/**< Listening socket */
+	SOCKET_LISTENER = 1, /**< Listening socket */
 	SOCKET_PROXY = 2 /**< Outgoing connection socket  */
 };
 //-----------------------------------------------------------------
@@ -90,7 +90,7 @@ public:
 	 * @param isUnix true for unix domain socket, false for TCP/IP
 	 * @param blocking true for blocking IO, false for non-blocking IO (default)
 	 */
-	Socket(const char *service, int backlog, bool isUnix = false,
+	Socket(const char *service, unsigned int backlog, bool isUnix = false,
 			bool blocking = false);
 	/**
 	 * Destructor

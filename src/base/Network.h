@@ -65,7 +65,7 @@ public:
 	 * @param listener listening socket
 	 * @param backlog requests backlog
 	 */
-	static void listen(int listener, int backlog);
+	static void listen(int listener, unsigned int backlog);
 	/**
 	 * Accepts connection on a listening socket.
 	 * @param listener listening socket

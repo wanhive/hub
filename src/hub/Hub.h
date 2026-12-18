@@ -36,7 +36,6 @@
 #include "Stream.h"
 #include "Watchers.h"
 #include "../base/Timer.h"
-#include "../base/Thread.h"
 #include "../base/ds/Buffer.h"
 #include "../base/ds/CircularBuffer.h"
 #include "../reactor/Handler.h"
@@ -382,7 +381,7 @@ private:
 	//-----------------------------------------------------------------
 	struct {
 		bool listen;
-		int backlog;
+		unsigned int backlog;
 		char name[128];
 		char type[8];
 		unsigned int events;
