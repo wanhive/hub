@@ -8,11 +8,10 @@
     * pthread
     * sqlite3 (version **3.35.0** or above)
     * ssl and crypto (OpenSSL version **3.5.0** or above)
+    * pq (libpq version **16.0.0** or above)
 
 ### Optional components
 
-* Shared libraries
-    * pq (libpq version **16.0.0** or above, required by the authentication hub)
 * PostgreSQL server version 16 or above (required by authentication hub and Wanhive IoT web console)
 * Wanhive IoT web console (web application for the management of users and IoT endpoints)
 
