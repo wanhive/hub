@@ -26,7 +26,7 @@
 #include "CryptoUtils.h"
 #include "../common/Exception.h"
 #include "../unix/SystemException.h"
-#include <errno.h>
+#include <cerrno>
 
 namespace {
 

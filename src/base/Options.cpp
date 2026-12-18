@@ -28,8 +28,6 @@
 #include "common/Exception.h"
 #include "common/Memory.h"
 #include "ds/Twiddler.h"
-#include <cctype>
-#include <climits>
 #include <cstring>
 
 namespace {

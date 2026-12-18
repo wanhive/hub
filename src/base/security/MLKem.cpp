@@ -27,11 +27,6 @@
 
 namespace {
 
-constexpr const int NIDS[] = {
-NID_ML_KEM_512,
-NID_ML_KEM_768,
-NID_ML_KEM_1024 };
-
 constexpr const char *NAMES[] = { "ML-KEM-512", "ML-KEM-768", "ML-KEM-1024" };
 
 }  // namespace

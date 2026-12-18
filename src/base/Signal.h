@@ -24,7 +24,6 @@
 
 #ifndef WH_BASE_SIGNAL_H_
 #define WH_BASE_SIGNAL_H_
-#include <signal.h>
 
 /*! @namespace wanhive */
 namespace wanhive {

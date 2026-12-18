@@ -27,11 +27,6 @@
 
 namespace {
 
-constexpr const int NIDS[] = {
-NID_ML_DSA_44,
-NID_ML_DSA_65,
-NID_ML_DSA_87 };
-
 constexpr const char *NAMES[] = { "ML-DSA-44", "ML-DSA-65", "ML-DSA-87" };
 
 }  // namespace
