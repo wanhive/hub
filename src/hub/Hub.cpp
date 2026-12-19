@@ -24,32 +24,8 @@
 
 #include "Hub.h"
 #include "../base/common/Logger.h"
+#include <cmath>
 #include <unistd.h>
-
-namespace {
-
-double clampRatio(double value) noexcept {
-	if (!(value > 0.0)) { // Catches NaN and <= 0.0
-		return 0.0;
-	} else if (value > 1.0) {
-		return 1.0;
-	} else {
-		return value;
-	}
-}
-
-unsigned int scale(unsigned int base, double ratio) noexcept {
-	auto product = static_cast<double>(base) * ratio;
-	if (!(product > 0.0)) {
-		return 0;
-	} else if (product >= static_cast<double>(base)) {
-		return base;
-	} else {
-		return static_cast<unsigned int>(product);
-	}
-}
-
-}  // namespace
 
 namespace wanhive {
 
@@ -323,9 +299,14 @@ void Hub::configure(void *arg) {
 		ctx.reserved = Twiddler::min(ctx.reserved, ctx.messages);
 		ctx.ttl = conf.getUnsigned("HUB", "TTL");
 
-		//Normalize the answer and forward ratios to [0.0, 1.0]
-		ctx.answer = clampRatio(conf.getDecimal("HUB", "answer", 0.5));
-		ctx.forward = clampRatio(conf.getDecimal("HUB", "forward", 0.0));
+		ctx.answer = conf.getDecimal("HUB", "answer", 0.5);
+		ctx.forward = conf.getDecimal("HUB", "forward", 0.0);
+		if (ctx.answer < 0.0 || ctx.forward < 0.0
+				|| std::fma(2.0, ctx.answer, ctx.forward) > 1.0) {
+			WH_LOG_DEBUG("Invalid capacity ratios: answer=%f, forward=%f",
+					ctx.answer, ctx.forward);
+			throw Exception(EX_ARGUMENT);
+		}
 
 		ctx.logging = conf.getUnsigned("HUB", "logging", WH_LOGLEVEL_DEBUG);
 		Logger::getDefault().setLevel(ctx.logging);
@@ -795,9 +776,9 @@ bool Hub::deliver() noexcept {
 	 */
 	auto capacity = Message::unallocated() + out.readSpace();
 	//Limit on the number of queries that can be answered
-	auto answerCapacity = scale(capacity, ctx.answer);
+	auto answerCapacity = static_cast<unsigned int>(capacity * ctx.answer);
 	//Limit on the number of queries that can be forwarded
-	auto forwardCapacity = scale(capacity, ctx.forward);
+	auto forwardCapacity = static_cast<unsigned int>(capacity * ctx.forward);
 	//-----------------------------------------------------------------
 	auto progress = false;
 	Message *msg { };
@@ -986,7 +967,7 @@ unsigned int Hub::throttle(const Socket *socket) const noexcept {
 		if (!socket->testFlags(SOCKET_OVERLAY | SOCKET_PRIORITY)) {
 			//A normal client connection
 			auto ratio = static_cast<double>(available) / Message::poolSize();
-			auto limit = scale(ctx.inward, ratio);
+			auto limit = static_cast<unsigned int>(ctx.inward * ratio);
 			return Twiddler::min(limit, available);
 		} else {
 			//An important connection
