@@ -280,7 +280,7 @@ void Hub::configure(void *arg) {
 		auto &conf = Identity::getOptions();
 
 		ctx.listen = conf.getBoolean("HUB", "listen");
-		ctx.backlog = conf.getNumber("HUB", "backlog");
+		ctx.backlog = conf.getUnsigned("HUB", "backlog");
 
 		::memset(ctx.name, 0, sizeof(ctx.name));
 		::strncpy(ctx.name, conf.getString("HUB", "name", ""),
@@ -289,14 +289,14 @@ void Hub::configure(void *arg) {
 		::strncpy(ctx.type, conf.getString("HUB", "type", ""),
 				sizeof(ctx.type) - 1);
 
-		ctx.events = conf.getNumber("HUB", "events", 4);
-		ctx.expiration = conf.getNumber("HUB", "expiration");
-		ctx.interval = conf.getNumber("HUB", "interval");
+		ctx.events = conf.getUnsigned("HUB", "events", 4);
+		ctx.expiration = conf.getUnsigned("HUB", "expiration");
+		ctx.interval = conf.getUnsigned("HUB", "interval");
 		ctx.semaphore = conf.getBoolean("HUB", "semaphore");
 		ctx.signal = conf.getBoolean("HUB", "signal");
 
-		ctx.connections = conf.getNumber("HUB", "connections");
-		ctx.messages = conf.getNumber("HUB", "messages");
+		ctx.connections = conf.getUnsigned("HUB", "connections");
+		ctx.messages = conf.getUnsigned("HUB", "messages");
 		//Take care of the "special" cases: [1, 2, power-of-two]
 		if (ctx.messages == 1 || ctx.messages == 2) {
 			ctx.messages = 3;
@@ -304,30 +304,30 @@ void Hub::configure(void *arg) {
 			ctx.messages -= 1;
 		}
 
-		ctx.guests = conf.getNumber("HUB", "guests");
+		ctx.guests = conf.getUnsigned("HUB", "guests");
 		//Take care of the special case: Hub not listening
 		if (ctx.listen) {
 			ctx.guests = Twiddler::min(ctx.guests, ctx.connections);
 		} else {
 			ctx.guests = 0;
 		}
-		ctx.lease = conf.getNumber("HUB", "lease");
+		ctx.lease = conf.getUnsigned("HUB", "lease");
 
-		ctx.inward = conf.getNumber("HUB", "inward");
-		ctx.outward = conf.getNumber("HUB", "outward");
+		ctx.inward = conf.getUnsigned("HUB", "inward");
+		ctx.outward = conf.getUnsigned("HUB", "outward");
 		ctx.outward = Twiddler::min(ctx.outward, (Socket::OUT_QUEUE_SIZE - 1));
 
 		ctx.regulate = conf.getBoolean("HUB", "regulate");
 
-		ctx.reserved = conf.getNumber("HUB", "reserved");
+		ctx.reserved = conf.getUnsigned("HUB", "reserved");
 		ctx.reserved = Twiddler::min(ctx.reserved, ctx.messages);
-		ctx.ttl = conf.getNumber("HUB", "TTL");
+		ctx.ttl = conf.getUnsigned("HUB", "TTL");
 
 		//Normalize the answer and forward ratios to [0.0, 1.0]
-		ctx.answer = clampRatio(conf.getDouble("HUB", "answer", 0.5));
-		ctx.forward = clampRatio(conf.getDouble("HUB", "forward", 0.0));
+		ctx.answer = clampRatio(conf.getDecimal("HUB", "answer", 0.5));
+		ctx.forward = clampRatio(conf.getDecimal("HUB", "forward", 0.0));
 
-		ctx.logging = conf.getNumber("HUB", "logging", WH_LOGLEVEL_DEBUG);
+		ctx.logging = conf.getUnsigned("HUB", "logging", WH_LOGLEVEL_DEBUG);
 		Logger::getDefault().setLevel(ctx.logging);
 		ctx.logging = Logger::getDefault().getLevel();
 		ctx.redact = conf.getBoolean("OPT", "redact", true);

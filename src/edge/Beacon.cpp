@@ -44,7 +44,7 @@ unsigned int Beacon::channel() const noexcept {
 void Beacon::configure(void *arg) {
 	try {
 		Gadget::configure(arg);
-		ctx.channel = getOptions().getNumber("EDGE", "channel");
+		ctx.channel = getOptions().getUnsigned("EDGE", "channel");
 		ctx.channel = (ctx.channel > Topic::MAX_ID) ? 0 : ctx.channel;
 		WH_LOG_DEBUG("\nCHANNEL=%u\n", ctx.channel);
 		setup();

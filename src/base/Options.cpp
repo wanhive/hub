@@ -28,12 +28,63 @@
 #include "common/Exception.h"
 #include "common/Memory.h"
 #include "ds/Twiddler.h"
+#include <cctype>
+#include <cerrno>
+#include <cmath>
 #include <cstring>
 
 namespace {
 
-const char SECTION_REGEX[] = "[ %63[A-Za-z0-9_-] ]";
-const char KEY_VALUE_REGEX[] = "%31[^= ] = %223[^\n]";
+constexpr const char SECTION_REGEX[] = "[ %63[A-Za-z0-9_-] ]%n";
+constexpr const char KEY_VALUE_REGEX[] = "%31[^= ] = %223[^\n]";
+
+bool isValidSection(const char *s) noexcept {
+	if (!s) {
+		return false;
+	}
+	size_t len = 0;
+	for (; s[len]; ++len) {
+		auto c = static_cast<unsigned char>(s[len]);
+		if (!std::isalnum(c) && c != '_' && c != '-') {
+			return false;
+		}
+	}
+	return len < wanhive::Options::MAX_SECTION_LEN;
+}
+
+bool isValidOption(const char *s) noexcept {
+	if (!s || !s[0]) {
+		return false;
+	}
+	size_t len = 0;
+	for (; s[len]; ++len) {
+		auto c = static_cast<unsigned char>(s[len]);
+		if (c == '=' || std::isspace(c)) {
+			return false;
+		}
+	}
+	return len < wanhive::Options::MAX_KEY_LEN;
+}
+
+bool isValidValue(const char *s) noexcept {
+	if (!s || !s[0]) {
+		return false;
+	}
+	auto len = std::strlen(s);
+	if (len >= wanhive::Options::MAX_VALUE_LEN) {
+		return false;
+	}
+	if (std::isspace(static_cast<unsigned char>(s[0]))
+			|| std::isspace(static_cast<unsigned char>(s[len - 1]))) {
+		return false;
+	}
+	for (size_t i = 0; i < len; ++i) {
+		if (s[i] == '\n' || s[i] == '\r') {
+			return false;
+		}
+	}
+	return true;
+}
 
 } // namespace
 
@@ -93,19 +144,28 @@ bool Options::load(const char *filename, size_t *count) noexcept {
 		value[0] = '\0';
 		size_t eol { };
 		auto line = Twiddler::trim(buffer, eol);
-		if (line[0] == '#' || line[0] == '%' || line[0] == '!' || line[0] == ';'
-				|| line[0] == '\0') {
+		if (eol > MAX_LINE_LEN) {
+			success = false;
+			break;
+		} else if (line[0] == '#' || line[0] == '%' || line[0] == '!'
+				|| line[0] == ';' || line[0] == '\0') {
 			//Skip comment/empty line
 			continue;
 		} else if (line[0] == '[') {
 			section[0] = '\0';
-			if (line[eol - 1]
-					!= ']'|| sscanf(line, SECTION_REGEX, section) == EOF) {
+			int consumed = 0;
+			if (strcmp(line, "[]") == 0
+					|| (sscanf(line, SECTION_REGEX, section, &consumed) == 1
+							&& static_cast<size_t>(consumed) == eol)) {
+				continue;
+			} else {
 				success = false;
 				break;
 			}
-		} else if (sscanf(line, KEY_VALUE_REGEX, key, value) == 2) {
-			setString(section, key, value);
+		} else if ((sscanf(line, KEY_VALUE_REGEX, key, value) == 2)
+				&& setString(section, key, value)) {
+			//Success
+			continue;
 		} else {
 			success = false;
 			break;
@@ -189,8 +249,8 @@ bool Options::print(FILE *stream, const char *name) noexcept {
 
 bool Options::setString(const char *section, const char *option,
 		const char *value) noexcept {
-	if (section && option && value && option[0] && value[0]) {
-		// Check whether the entry already exists
+	if (isValidSection(section) && isValidOption(option)
+			&& isValidValue(value)) {
 		Section *s { };
 		auto e = findEntry(section, option, &s);
 		if (e == nullptr) {
@@ -199,11 +259,10 @@ bool Options::setString(const char *section, const char *option,
 			}
 			e = addEntry(option, s);
 		}
-		/* Update the Entry */
 		if (strcmp(e->value, value)) {
 			data.status = 1;
 			memset(e->value, 0, MAX_VALUE_LEN);
-			strncpy(e->value, value, MAX_VALUE_LEN - 1);
+			strcpy(e->value, value); // Safe: length already verified
 		}
 		return true;
 	} else {
@@ -225,40 +284,91 @@ const char* Options::getString(const char *section, const char *option,
 	}
 }
 
-bool Options::setNumber(const char *section, const char *option,
-		unsigned long long value) noexcept {
+bool Options::setUnsigned(const char *section, const char *option,
+		unsigned long long value, bool hex) noexcept {
 	char s[128] { };
-	snprintf(s, 128, "%llu", value);
+	snprintf(s, sizeof(s), hex ? "0x%llx" : "%llu", value);
 	return setString(section, option, s);
 }
 
-unsigned long long Options::getNumber(const char *section, const char *option,
+unsigned long long Options::getUnsigned(const char *section, const char *option,
 		unsigned long long preset) const noexcept {
-	unsigned long long num;
 	auto val = getString(section, option);
-	if (val && sscanf(val, "%llu", &num) == 1) {
-		return num;
-	} else {
+	if (!val || *val == '-' || *val == '\0') {
 		return preset;
 	}
+
+	int base = (val[0] == '0' && (val[1] == 'x' || val[1] == 'X')) ? 16 : 10;
+	errno = 0;
+	char *end = nullptr;
+	auto num = std::strtoull(val, &end, base);
+	if (errno == ERANGE || end == val || *end != '\0') {
+		return preset;
+	}
+	return num;
 }
 
-bool Options::setDouble(const char *section, const char *option,
-		double value) noexcept {
+bool Options::setSigned(const char *section, const char *option,
+		long long value, bool hex) noexcept {
 	char s[128] { };
-	snprintf(s, 128, "%f", value);
+	if (hex) {
+		if (value < 0) {
+			// Avoid UB on LLONG_MIN negation
+			unsigned long long mag = 0ULL
+					- static_cast<unsigned long long>(value);
+			snprintf(s, sizeof(s), "-0x%llx", mag);
+		} else {
+			snprintf(s, sizeof(s), "0x%llx",
+					static_cast<unsigned long long>(value));
+		}
+	} else {
+		snprintf(s, sizeof(s), "%lld", value);
+	}
 	return setString(section, option, s);
 }
 
-double Options::getDouble(const char *section, const char *option,
-		double preset) const noexcept {
-	double num;
+long long Options::getSigned(const char *section, const char *option,
+		long long preset) const noexcept {
 	auto val = getString(section, option);
-	if (val && sscanf(val, "%lf", &num) == 1) {
-		return num;
-	} else {
+	if (!val || *val == '\0') {
 		return preset;
 	}
+
+	auto v = (val[0] == '-' || val[0] == '+') ? val + 1 : val;
+	int base = (v[0] == '0' && (v[1] == 'x' || v[1] == 'X')) ? 16 : 10;
+	errno = 0;
+	char *end = nullptr;
+	auto num = std::strtoll(val, &end, base);
+	if (errno == ERANGE || end == val || *end != '\0') {
+		return preset;
+	}
+	return num;
+}
+
+bool Options::setDecimal(const char *section, const char *option,
+		double value) noexcept {
+	if (!std::isfinite(value)) {
+		return false;
+	}
+	char s[128] { };
+	snprintf(s, sizeof(s), "%.15g", value);
+	return setString(section, option, s);
+}
+
+double Options::getDecimal(const char *section, const char *option,
+		double preset) const noexcept {
+	auto val = getString(section, option);
+	if (!val || *val == '\0') {
+		return preset;
+	}
+
+	errno = 0;
+	char *end = nullptr;
+	auto num = std::strtod(val, &end);
+	if (errno == ERANGE || end == val || *end != '\0' || !std::isfinite(num)) {
+		return preset;
+	}
+	return num;
 }
 
 bool Options::setBoolean(const char *section, const char *option,
@@ -271,14 +381,14 @@ bool Options::getBoolean(const char *section, const char *option,
 	auto val = getString(section, option);
 	if (!val) {
 		return preset;
-	} else if (strcasecmp("TRUE", val) == 0) {
+	} else if (strcasecmp("TRUE", val) == 0 || strcasecmp("YES", val) == 0
+			|| strcasecmp("ON", val) == 0 || strcmp("1", val) == 0) {
 		return true;
-	} else if (strcasecmp("YES", val) == 0) {
-		return true;
-	} else if (strcasecmp("ON", val) == 0) {
-		return true;
-	} else {
+	} else if (strcasecmp("FALSE", val) == 0 || strcasecmp("NO", val) == 0
+			|| strcasecmp("OFF", val) == 0 || strcmp("0", val) == 0) {
 		return false;
+	} else {
+		return preset;
 	}
 }
 

@@ -84,7 +84,7 @@ public:
 	bool setString(const char *section, const char *option,
 			const char *value) noexcept;
 	/**
-	 * Reads a property and returns it's value as string.
+	 * Reads a property and returns its value as string.
 	 * @param section section name, can be empty string
 	 * @param option key's name
 	 * @param preset default value to return if the key not found
@@ -95,23 +95,44 @@ public:
 			const char *preset = nullptr) const noexcept;
 	//-----------------------------------------------------------------
 	/**
-	 * Writes a property as key-value pair where value is a number.
+	 * Writes a property as key-value pair where value is an unsigned number.
 	 * @param section section name, can be empty string
 	 * @param option key's name
 	 * @param value key's value
+	 * @param hex true for base-16 format, false for base-10 format
 	 * @return true on success, false on failure
 	 */
-	bool setNumber(const char *section, const char *option,
-			unsigned long long value) noexcept;
+	bool setUnsigned(const char *section, const char *option,
+			unsigned long long value, bool hex = false) noexcept;
 	/**
-	 * Reads a property and returns it's value as a number.
+	 * Reads a property and returns its value as unsigned number.
 	 * @param section section name, can be empty string
 	 * @param option key's name
 	 * @param preset default value to return if no valid entry found
 	 * @return numerical value associated with the given key
 	 */
-	unsigned long long getNumber(const char *section, const char *option,
+	unsigned long long getUnsigned(const char *section, const char *option,
 			unsigned long long preset = 0) const noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Writes a property as key-value pair where value is a signed number.
+	 * @param section section name, can be empty string
+	 * @param option key's name
+	 * @param value key's value
+	 * @param hex true for base-16 format, false for base-10 format
+	 * @return true on success, false on failure
+	 */
+	bool setSigned(const char *section, const char *option, long long value,
+			bool hex = false) noexcept;
+	/**
+	 * Reads a property and returns its value as a signed number.
+	 * @param section section name, can be empty string
+	 * @param option key's name
+	 * @param preset default value to return if no valid entry found
+	 * @return numerical value associated with the given key
+	 */
+	long long getSigned(const char *section, const char *option,
+			long long preset = 0) const noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Writes a property as key-value pair where the value is decimal oriented.
@@ -120,16 +141,16 @@ public:
 	 * @param value key's value
 	 * @return true on success, false on failure
 	 */
-	bool setDouble(const char *section, const char *option,
+	bool setDecimal(const char *section, const char *option,
 			double value) noexcept;
 	/**
-	 * Reads a property and returns it's decimal oriented value.
+	 * Reads a property and returns its decimal oriented value.
 	 * @param section section name, can be empty string
 	 * @param option key's name
 	 * @param preset default value to return if no valid entry found
 	 * @return decimal value associated with the given key
 	 */
-	double getDouble(const char *section, const char *option,
+	double getDecimal(const char *section, const char *option,
 			double preset = 0) const noexcept;
 	//-----------------------------------------------------------------
 	/**
@@ -142,7 +163,7 @@ public:
 	bool setBoolean(const char *section, const char *option,
 			bool value) noexcept;
 	/**
-	 * Reads a property and returns it's boolean value.
+	 * Reads a property and returns its boolean value.
 	 * @param section section name, can be empty string
 	 * @param option key's name
 	 * @param preset default value to return if no valid entry found
@@ -152,7 +173,7 @@ public:
 			bool preset = false) const noexcept;
 	//-----------------------------------------------------------------
 	/**
-	 * Reads a property and expands/converts it's value into a pathname. If the
+	 * Reads a property and expands/converts its value into a pathname. If the
 	 * value string starts with a '$' character then the substring between the
 	 * '$' character and the first path-separator is expanded using
 	 * 1. the option corresponding to the substring from "PATHS" section or,

@@ -107,9 +107,9 @@ void Receiver::configure(void *arg) {
 	try {
 		Monitor::configure(arg);
 		ctx.multicast = getOptions().getBoolean("EDGE", "multicast");
-		ctx.channel = getOptions().getNumber("EDGE", "channel");
+		ctx.channel = getOptions().getUnsigned("EDGE", "channel");
 		ctx.channel = (ctx.channel > Topic::MAX_ID) ? 0 : ctx.channel;
-		Monitor::target(getOptions().getNumber("EDGE", "target", getUid()));
+		Monitor::target(getOptions().getUnsigned("EDGE", "target", getUid()));
 		WH_LOG_DEBUG("\nMULTICAST=%s, CHANNEL=%u, TARGET=%llu\n",
 				WH_BOOLF(ctx.multicast), ctx.channel, Monitor::target());
 		setup();

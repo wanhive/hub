@@ -75,14 +75,14 @@ void OverlayHub::configure(void *arg) {
 		auto &conf = Identity::getOptions();
 		ctx.enroll = conf.getBoolean("OVERLAY", "enroll");
 		ctx.authenticate = conf.getBoolean("OVERLAY", "authenticate");
-		ctx.refill = conf.getNumber("OVERLAY", "refill", TOKEN_RATE);
+		ctx.refill = conf.getUnsigned("OVERLAY", "refill", TOKEN_RATE);
 		ctx.join = conf.getBoolean("OVERLAY", "join");
-		ctx.period = conf.getNumber("OVERLAY", "period", 5000);
-		ctx.timeout = conf.getNumber("OVERLAY", "timeout", 5000);
-		ctx.pause = conf.getNumber("OVERLAY", "pause", 10000);
+		ctx.period = conf.getUnsigned("OVERLAY", "period", 5000);
+		ctx.timeout = conf.getUnsigned("OVERLAY", "timeout", 5000);
+		ctx.pause = conf.getUnsigned("OVERLAY", "pause", 10000);
 		auto hex = conf.getString("OVERLAY", "netmask", "0x0");
 		sscanf(hex, "%llx", &ctx.netmask);
-		ctx.group = conf.getNumber("OVERLAY", "group");
+		ctx.group = conf.getUnsigned("OVERLAY", "group");
 
 		auto n = Identity::getIdentifiers("BOOTSTRAP", "nodes", ctx.nodes,
 				ArraySize(ctx.nodes) - 1);
