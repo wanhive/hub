@@ -144,7 +144,7 @@ bool Options::load(const char *filename, size_t *count) noexcept {
 		value[0] = '\0';
 		size_t eol { };
 		auto line = Twiddler::trim(buffer, eol);
-		if (eol > MAX_LINE_LEN) {
+		if (eol >= MAX_LINE_LEN) {
 			success = false;
 			break;
 		} else if (line[0] == '#' || line[0] == '%' || line[0] == '!'
@@ -225,7 +225,10 @@ bool Options::print(FILE *stream, const char *name) noexcept {
 		char tf[64] { };
 		Timer::print(tf, sizeof(tf));
 		//Print the header
-		fprintf(stream, "#Configuration %s auto-generated on %s\n", name, tf);
+		if (fprintf(stream, "#Configuration %s auto-generated on %s\n", name,
+				tf) < 0) {
+			return false;
+		}
 	}
 
 	//Print the sections and entries
