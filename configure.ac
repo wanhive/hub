@@ -81,7 +81,8 @@ AC_FUNC_LSTAT_FOLLOWS_SLASHED_SYMLINK
 AC_HEADER_MAJOR
 AC_FUNC_REALLOC
 AC_FUNC_STRERROR_R
-AC_CHECK_FUNCS([alarm atexit clock_gettime fchdir ftruncate getcwd gethostname getmntent lchown localtime_r memmove memset mkdir pathconf putenv realpath rmdir select setenv socket strcasecmp strchr strdup strrchr uname])
+AC_FUNC_STRTOD
+AC_CHECK_FUNCS([alarm atexit clock_gettime fchdir ftruncate getcwd gethostname getmntent lchown localtime_r memmove memset mkdir pathconf putenv realpath rmdir select setenv socket strcasecmp strchr strdup strrchr strtoull uname])
 
 # Conditionally build the additional packages
 AC_ARG_WITH([executables], [AS_HELP_STRING([--without-executables], [Do not build executable programs.])])
