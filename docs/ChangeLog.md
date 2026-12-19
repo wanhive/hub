@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrade **Rsa** encryption/decryption (OAEP) and signing/verification (RSASSA-PSS) from SHA-1 to SHA-256, updating `PKI::PAYLOAD_LENGTH` to 318 bytes.
 - Require **3072-bit RSA** key size validation when loading keys in **PKI**.
 - Replace `select()` with `poll()` in **Postgres** connection polling to avoid `FD_SETSIZE` limits.
+- Refine **Options** API and harden INI parsing and validation.
 
 ### Fixed
 
