@@ -25,7 +25,6 @@
 #include "FStat.h"
 #include "SystemException.h"
 #include "../common/Exception.h"
-#include <cstdio>
 #include <sys/sysmacros.h>
 
 namespace wanhive {

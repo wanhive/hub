@@ -114,6 +114,7 @@
 #include "base/unix/PSession.h"
 #include "base/unix/PSignal.h"
 #include "base/unix/SignalAction.h"
+#include "base/unix/SignalSet.h"
 #include "base/unix/SystemException.h"
 #include "base/unix/Time.h"
 #include "base/unix/TSignal.h"

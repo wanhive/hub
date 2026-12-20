@@ -28,7 +28,6 @@
 #include "NonCopyable.h"
 #include "reflect.h"
 #include <climits>
-#include <cstdint>
 #include <cstdlib>
 
 /*! @namespace wanhive */

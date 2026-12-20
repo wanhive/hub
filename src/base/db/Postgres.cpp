@@ -23,7 +23,6 @@
  */
 
 #include "Postgres.h"
-#include "../common/Exception.h"
 #include <poll.h>
 #include <cerrno>
 

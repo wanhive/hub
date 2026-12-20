@@ -25,8 +25,8 @@
 #ifndef WH_UTIL_EXCHANGE_H_
 #define WH_UTIL_EXCHANGE_H_
 #include "Packet.h"
-#include "../base/Network.h"
 #include "../base/common/NonCopyable.h"
+#include "../base/ipc/inet.h"
 #include "../base/security/SSLContext.h"
 
 namespace wanhive {

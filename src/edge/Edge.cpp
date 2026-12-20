@@ -24,7 +24,6 @@
 
 #include "Edge.h"
 #include "../base/common/Logger.h"
-#include "../base/unix/Time.h"
 #include "../util/commands.h"
 
 namespace wanhive {

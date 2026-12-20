@@ -23,6 +23,7 @@
  */
 
 #include "OverlayService.h"
+#include "../../base/Network.h"
 #include "../../base/common/Exception.h"
 #include "../../base/common/Logger.h"
 #include <cstring>

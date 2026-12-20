@@ -24,7 +24,8 @@
 
 #ifndef WH_HUB_FRAMER_H_
 #define WH_HUB_FRAMER_H_
-#include "../base/common/Duplex.h"
+#include "../base/common/Sink.h"
+#include "../base/common/Source.h"
 #include "../base/ds/BufferVector.h"
 
 /*! @namespace wanhive */

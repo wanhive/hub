@@ -24,7 +24,6 @@
 
 #include "Group.h"
 #include "SystemException.h"
-#include "../common/defines.h"
 #include <unistd.h>
 
 namespace wanhive {

@@ -24,7 +24,6 @@
 
 #include "Descriptor.h"
 #include "../base/Selector.h"
-#include "../base/common/Atomic.h"
 #include "../base/unix/Fcntl.h"
 #include "../base/unix/SystemException.h"
 #include <cerrno>

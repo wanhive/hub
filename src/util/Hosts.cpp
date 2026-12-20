@@ -23,6 +23,7 @@
  */
 
 #include "Hosts.h"
+#include "../base/Storage.h"
 #include "../base/common/Exception.h"
 #include <cstring>
 

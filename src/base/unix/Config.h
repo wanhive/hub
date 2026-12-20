@@ -24,8 +24,6 @@
 
 #ifndef WH_BASE_UNIX_CONFIG_H_
 #define WH_BASE_UNIX_CONFIG_H_
-#include <climits>
-#include <unistd.h>
 
 /*! @namespace wanhive */
 namespace wanhive {

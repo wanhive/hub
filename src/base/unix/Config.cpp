@@ -25,6 +25,7 @@
 #include "Config.h"
 #include "SystemException.h"
 #include "../common/Exception.h"
+#include <unistd.h>
 #include <cerrno>
 
 namespace wanhive {

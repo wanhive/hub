@@ -25,7 +25,6 @@
 #include "TSignal.h"
 #include "SystemException.h"
 #include "../common/Exception.h"
-#include <cerrno>
 
 namespace wanhive {
 

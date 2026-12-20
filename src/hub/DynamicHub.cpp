@@ -23,6 +23,7 @@
  */
 
 #include "DynamicHub.h"
+#include "../base/Network.h"
 #include "../base/common/Logger.h"
 
 namespace wanhive {

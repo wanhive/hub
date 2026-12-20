@@ -23,6 +23,7 @@
  */
 
 #include "Identity.h"
+#include "../base/Storage.h"
 #include "../base/System.h"
 #include "../base/Timer.h"
 #include "../base/common/Exception.h"

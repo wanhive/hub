@@ -24,9 +24,8 @@
 
 #ifndef WH_UTIL_HOSTS_H_
 #define WH_UTIL_HOSTS_H_
-#include "../base/Network.h"
-#include "../base/Storage.h"
 #include "../base/db/SQLite.h"
+#include "../base/ipc/inet.h"
 
 /*! @namespace wanhive */
 namespace wanhive {

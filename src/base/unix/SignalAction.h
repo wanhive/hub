@@ -24,7 +24,7 @@
 
 #ifndef WH_BASE_UNIX_SIGNALACTION_H_
 #define WH_BASE_UNIX_SIGNALACTION_H_
-#include "SignalSet.h"
+#include <signal.h>
 
 /*! @namespace wanhive */
 namespace wanhive {
