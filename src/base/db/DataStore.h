@@ -73,7 +73,7 @@ public:
 	 * Polls database connection's status.
 	 * @param timeout wait period in milliseconds. Set to -1 (default) to block
 	 * indefinitely, set to zero (0) for non-blocking operation.
-	 * @return
+	 * @return true if ready to use, false otherwise
 	 */
 	bool poll(int timeout = -1);
 	/**
