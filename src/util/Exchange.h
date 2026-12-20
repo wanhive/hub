@@ -29,6 +29,7 @@
 #include "../base/ipc/inet.h"
 #include "../base/security/SSLContext.h"
 
+/*! @namespace wanhive */
 namespace wanhive {
 /**
  * Implementation of the request-response message exchange pattern
