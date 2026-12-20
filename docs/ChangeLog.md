@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Rename the **Identity** class to **Profile**.
 - Rename the **Endpoint** class to **Exchange**.
 - Migrate project license to **Apache License 2.0**.
 - Increase **Stream** watcher's IO buffer size from 256 bytes to 4K bytes.
