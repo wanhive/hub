@@ -25,7 +25,7 @@
 #ifndef WH_SERVER_CORE_OVERLAYTOOL_H_
 #define WH_SERVER_CORE_OVERLAYTOOL_H_
 #include "OverlayProtocol.h"
-#include "../../hub/Identity.h"
+#include "../../hub/Profile.h"
 #include "../../util/Verifier.h"
 
 /*! @namespace wanhive */
@@ -33,7 +33,7 @@ namespace wanhive {
 /**
  * Overlay network tests
  */
-class OverlayTool: private OverlayProtocol, private Identity {
+class OverlayTool: private Profile, private OverlayProtocol {
 public:
 	/**
 	 * Constructor: carries out basic initialization.

@@ -122,7 +122,7 @@ void DynamicHub::reload(unsigned int index) noexcept {
 	 */
 	try {
 		switch (tracker[index].context) {
-		case Identity::CTX_OPTIONS:
+		case Profile::CTX_OPTIONS:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO(
 						"Configuration file has been modified (restart required)");
@@ -130,38 +130,38 @@ void DynamicHub::reload(unsigned int index) noexcept {
 				WH_LOG_WARNING("Configuration file has been ignored");
 			}
 			break;
-		case Identity::CTX_HOSTS_DB:
+		case Profile::CTX_HOSTS_DB:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO("Hosts database has been modified");
 			} else {
 				WH_LOG_WARNING("Hosts database has been ignored");
 			}
 			break;
-		case Identity::CTX_HOSTS_FILE:
+		case Profile::CTX_HOSTS_FILE:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO("Hosts file has been modified");
-				Identity::refresh(Identity::CTX_HOSTS_FILE);
+				Profile::refresh(Profile::CTX_HOSTS_FILE);
 			} else {
 				WH_LOG_WARNING("Hosts file has been ignored");
 			}
 			break;
-		case Identity::CTX_PKI_PRIVATE:
+		case Profile::CTX_PKI_PRIVATE:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO("Private key file has been modified");
-				Identity::refresh(Identity::CTX_PKI_PRIVATE);
+				Profile::refresh(Profile::CTX_PKI_PRIVATE);
 			} else {
 				WH_LOG_WARNING("Private key file has been ignored");
 			}
 			break;
-		case Identity::CTX_PKI_PUBLIC:
+		case Profile::CTX_PKI_PUBLIC:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO("Public key file has been modified");
-				Identity::refresh(Identity::CTX_PKI_PUBLIC);
+				Profile::refresh(Profile::CTX_PKI_PUBLIC);
 			} else {
 				WH_LOG_WARNING("Public key file has been ignored");
 			}
 			break;
-		case Identity::CTX_SSL_ROOT:
+		case Profile::CTX_SSL_ROOT:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO(
 						"SSL Root CA certificate has been modified (restart required)");
@@ -169,18 +169,18 @@ void DynamicHub::reload(unsigned int index) noexcept {
 				WH_LOG_WARNING("SSL Root CA certificate has been ignored");
 			}
 			break;
-		case Identity::CTX_SSL_CERT:
+		case Profile::CTX_SSL_CERT:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO("SSL certificate has been modified");
-				Identity::refresh(Identity::CTX_SSL_CERT);
+				Profile::refresh(Profile::CTX_SSL_CERT);
 			} else {
 				WH_LOG_WARNING("SSL certificate has been ignored");
 			}
 			break;
-		case Identity::CTX_SSL_PRIVATE:
+		case Profile::CTX_SSL_PRIVATE:
 			if (tracker[index].id != -1) {
 				WH_LOG_INFO("SSL private key has been modified");
-				Identity::refresh(Identity::CTX_SSL_PRIVATE);
+				Profile::refresh(Profile::CTX_SSL_PRIVATE);
 			} else {
 				WH_LOG_WARNING("SSL private key has been ignored");
 			}
@@ -201,44 +201,44 @@ void DynamicHub::setup() {
 	try {
 		//Events we are interested in: modify-> close
 		const uint32_t events = IN_MODIFY | IN_ATTRIB | IN_CLOSE_WRITE;
-		if (auto path = getPath(Identity::CTX_OPTIONS); path) {
+		if (auto path = getPath(Profile::CTX_OPTIONS); path) {
 			tracker[0].id = track(path, events);
-			tracker[0].context = Identity::CTX_OPTIONS;
+			tracker[0].context = Profile::CTX_OPTIONS;
 		}
 
-		if (auto path = getPath(Identity::CTX_HOSTS_DB); path) {
+		if (auto path = getPath(Profile::CTX_HOSTS_DB); path) {
 			tracker[1].id = track(path, events);
-			tracker[1].context = Identity::CTX_HOSTS_DB;
+			tracker[1].context = Profile::CTX_HOSTS_DB;
 		}
 
-		if (auto path = getPath(Identity::CTX_HOSTS_FILE); path) {
+		if (auto path = getPath(Profile::CTX_HOSTS_FILE); path) {
 			tracker[2].id = track(path, events);
-			tracker[2].context = Identity::CTX_HOSTS_FILE;
+			tracker[2].context = Profile::CTX_HOSTS_FILE;
 		}
 
-		if (auto path = getPath(Identity::CTX_PKI_PRIVATE); path) {
+		if (auto path = getPath(Profile::CTX_PKI_PRIVATE); path) {
 			tracker[3].id = track(path, events);
-			tracker[3].context = Identity::CTX_PKI_PRIVATE;
+			tracker[3].context = Profile::CTX_PKI_PRIVATE;
 		}
 
-		if (auto path = getPath(Identity::CTX_PKI_PUBLIC); path) {
+		if (auto path = getPath(Profile::CTX_PKI_PUBLIC); path) {
 			tracker[4].id = track(path, events);
-			tracker[4].context = Identity::CTX_PKI_PUBLIC;
+			tracker[4].context = Profile::CTX_PKI_PUBLIC;
 		}
 
-		if (auto path = getPath(Identity::CTX_SSL_ROOT); path) {
+		if (auto path = getPath(Profile::CTX_SSL_ROOT); path) {
 			tracker[5].id = track(path, events);
-			tracker[5].context = Identity::CTX_SSL_ROOT;
+			tracker[5].context = Profile::CTX_SSL_ROOT;
 		}
 
-		if (auto path = getPath(Identity::CTX_SSL_CERT); path) {
+		if (auto path = getPath(Profile::CTX_SSL_CERT); path) {
 			tracker[6].id = track(path, events);
-			tracker[6].context = Identity::CTX_SSL_CERT;
+			tracker[6].context = Profile::CTX_SSL_CERT;
 		}
 
-		if (auto path = getPath(Identity::CTX_SSL_PRIVATE); path) {
+		if (auto path = getPath(Profile::CTX_SSL_PRIVATE); path) {
 			tracker[7].id = track(path, events);
-			tracker[7].context = Identity::CTX_SSL_PRIVATE;
+			tracker[7].context = Profile::CTX_SSL_PRIVATE;
 		}
 
 	} catch (const BaseException &e) {

@@ -30,7 +30,7 @@
 namespace wanhive {
 
 Hub::Hub(unsigned long long uid, const char *path) noexcept :
-		Identity { path }, uid { uid }, healthy { true } {
+		Profile { path }, uid { uid }, healthy { true } {
 	clear();
 }
 
@@ -252,8 +252,8 @@ void Hub::expel(Watcher *w) noexcept {
 void Hub::configure(void *arg) {
 	try {
 		uptime.now();
-		Identity::reset();
-		auto &conf = Identity::getOptions();
+		Profile::reset();
+		auto &conf = Profile::getOptions();
 
 		ctx.listen = conf.getBoolean("HUB", "listen");
 		ctx.backlog = conf.getUnsigned("HUB", "backlog");
@@ -639,7 +639,7 @@ void Hub::initListener() {
 		auto isUnixSocket = false;
 		NameInfo ni; //keep in scope
 		if (!serviceName[0]) {
-			Identity::getAddress(getUid(), ni);
+			Profile::getAddress(getUid(), ni);
 			isUnixSocket = (::strcasecmp(ni.service, "unix") == 0);
 			serviceName = isUnixSocket ? ni.host : ni.service;
 		} else {

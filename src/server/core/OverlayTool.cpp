@@ -35,7 +35,7 @@
 namespace wanhive {
 
 OverlayTool::OverlayTool(const char *path, unsigned int timeout) noexcept :
-		Identity { path }, timeout { timeout }, hostId { 0 }, destinationId { 0 }, auth {
+		Profile { path }, timeout { timeout }, hostId { 0 }, destinationId { 0 }, auth {
 				false } {
 }
 
@@ -53,7 +53,7 @@ void OverlayTool::run() noexcept {
 }
 
 void OverlayTool::setup() {
-	Identity::reset();
+	Profile::reset();
 }
 
 void OverlayTool::execute() noexcept {
@@ -154,7 +154,7 @@ void OverlayTool::execute() noexcept {
 				}
 				break;
 			case 6:
-				setKeyPair(Identity::getPKI());
+				setKeyPair(Profile::getPKI());
 				std::cout << "Keys loaded" << std::endl;
 				break;
 			case 7:
@@ -190,8 +190,8 @@ void OverlayTool::connect() {
 
 	try {
 		NameInfo ni;
-		Identity::getAddress(host, ni);
-		Exchange::setSSLContext(Identity::getSSLContext());
+		Profile::getAddress(host, ni);
+		Exchange::setSSLContext(Profile::getSSLContext());
 		Exchange::connect(ni, timeout);
 		std::cout << "Connected with the host: " << host << std::endl;
 		hostId = host;

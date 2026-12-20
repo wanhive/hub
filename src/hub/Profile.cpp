@@ -1,7 +1,7 @@
 /*
- * Identity.cpp
+ * Profile.cpp
  *
- * Hub's identity
+ * Hub's profile
  *
  *
  * Copyright (C) 2018 Amit Kumar (amitkriit@gmail.com)
@@ -22,7 +22,7 @@
  *
  */
 
-#include "Identity.h"
+#include "Profile.h"
 #include "../base/Storage.h"
 #include "../base/System.h"
 #include "../base/Timer.h"
@@ -51,15 +51,15 @@
 
 namespace wanhive {
 
-const char Identity::CONF_FILE_NAME[] = WH_CONF_FILE;
-const char Identity::CONF_PATH[] = WH_CONF_PATH;
-const char Identity::CONF_SYSTEM_PATH[] = WH_CONF_SYSTEM_PATH;
+const char Profile::CONF_FILE_NAME[] = WH_CONF_FILE;
+const char Profile::CONF_PATH[] = WH_CONF_PATH;
+const char Profile::CONF_SYSTEM_PATH[] = WH_CONF_SYSTEM_PATH;
 
-Identity::Identity(const char *path) noexcept {
+Profile::Profile(const char *path) noexcept {
 	paths.config = path ? strdup(path) : nullptr;
 }
 
-Identity::~Identity() {
+Profile::~Profile() {
 	delete instanceId;
 	delete auth.pki;
 	free(paths.config);
@@ -73,7 +73,7 @@ Identity::~Identity() {
 	free(paths.sslKey);
 }
 
-void Identity::reset() {
+void Profile::reset() {
 	try {
 		generateInstanceId();
 		loadConfiguration();
@@ -86,19 +86,19 @@ void Identity::reset() {
 	}
 }
 
-const Options& Identity::getOptions() const noexcept {
+const Options& Profile::getOptions() const noexcept {
 	return options;
 }
 
-Trust* Identity::getPKI() const noexcept {
+Trust* Profile::getPKI() const noexcept {
 	return auth.pki;
 }
 
-bool Identity::verifyHost() const noexcept {
+bool Profile::verifyHost() const noexcept {
 	return auth.verify;
 }
 
-SSLContext* Identity::getSSLContext() noexcept {
+SSLContext* Profile::getSSLContext() noexcept {
 	if (ssl.enabled) {
 		return &ssl.ctx;
 	} else {
@@ -106,7 +106,7 @@ SSLContext* Identity::getSSLContext() noexcept {
 	}
 }
 
-bool Identity::generateNonce(Hash &hash, uint64_t salt, uint64_t id,
+bool Profile::generateNonce(Hash &hash, uint64_t salt, uint64_t id,
 		Digest *nonce) const noexcept {
 	if (instanceId) {
 		instanceId->generateNonce(hash, salt, id, nonce);
@@ -116,7 +116,7 @@ bool Identity::generateNonce(Hash &hash, uint64_t salt, uint64_t id,
 	}
 }
 
-bool Identity::verifyNonce(Hash &hash, uint64_t salt, uint64_t id,
+bool Profile::verifyNonce(Hash &hash, uint64_t salt, uint64_t id,
 		const Digest *nonce) const noexcept {
 	if (instanceId) {
 		return instanceId->verifyNonce(hash, salt, id, nonce);
@@ -125,7 +125,7 @@ bool Identity::verifyNonce(Hash &hash, uint64_t salt, uint64_t id,
 	}
 }
 
-void Identity::getAddress(uint64_t uid, NameInfo &ni) {
+void Profile::getAddress(uint64_t uid, NameInfo &ni) {
 	if (hosts.get(uid, ni) == 0) {
 		return;
 	} else {
@@ -133,7 +133,7 @@ void Identity::getAddress(uint64_t uid, NameInfo &ni) {
 	}
 }
 
-unsigned int Identity::getIdentifiers(unsigned long long nodes[],
+unsigned int Profile::getIdentifiers(unsigned long long nodes[],
 		unsigned int count, int type) noexcept {
 	auto n = count;
 	if (hosts.list(nodes, n, type) == 0) {
@@ -143,7 +143,7 @@ unsigned int Identity::getIdentifiers(unsigned long long nodes[],
 	}
 }
 
-unsigned int Identity::getIdentifiers(const char *section, const char *option,
+unsigned int Profile::getIdentifiers(const char *section, const char *option,
 		unsigned long long nodes[], unsigned int count) noexcept {
 	//--------------------------------------------------------------------------
 	//Get these boundary conditions out of the way
@@ -181,7 +181,7 @@ unsigned int Identity::getIdentifiers(const char *section, const char *option,
 	return i;
 }
 
-const char* Identity::getPath(int context) const noexcept {
+const char* Profile::getPath(int context) const noexcept {
 	switch (context) {
 	case CTX_OPTIONS:
 		return paths.options;
@@ -204,7 +204,7 @@ const char* Identity::getPath(int context) const noexcept {
 	}
 }
 
-void Identity::refresh(int context) {
+void Profile::refresh(int context) {
 	switch (context) {
 	case CTX_OPTIONS:
 		reset();
@@ -236,7 +236,7 @@ void Identity::refresh(int context) {
 	}
 }
 
-void Identity::generateInstanceId() {
+void Profile::generateInstanceId() {
 	try {
 		delete instanceId;
 		instanceId = nullptr;
@@ -251,7 +251,7 @@ void Identity::generateInstanceId() {
 	}
 }
 
-void Identity::loadConfiguration() {
+void Profile::loadConfiguration() {
 	try {
 		free(paths.options);
 		paths.options = locateConfigurationFile();
@@ -274,7 +274,7 @@ void Identity::loadConfiguration() {
 	}
 }
 
-void Identity::loadHosts() {
+void Profile::loadHosts() {
 	free(paths.hostsDB);
 	free(paths.hostsFile);
 	paths.hostsDB = options.getPathName("HOSTS", "database");
@@ -303,7 +303,7 @@ void Identity::loadHosts() {
 	}
 }
 
-void Identity::loadKeys() {
+void Profile::loadKeys() {
 	delete auth.pki;
 	auth.pki = nullptr;
 	free(paths.privateKey);
@@ -348,7 +348,7 @@ void Identity::loadKeys() {
 	}
 }
 
-void Identity::loadSSL() {
+void Profile::loadSSL() {
 	ssl.enabled = false;
 	ssl.ctx.reset();
 
@@ -386,7 +386,7 @@ void Identity::loadSSL() {
 	}
 }
 
-void Identity::loadHostsDatabase() {
+void Profile::loadHostsDatabase() {
 	try {
 		if (!paths.hostsDB) {
 			WH_LOG_WARNING("No hosts database");
@@ -401,7 +401,7 @@ void Identity::loadHostsDatabase() {
 	}
 }
 
-void Identity::loadHostsFile() {
+void Profile::loadHostsFile() {
 	try {
 		if (!paths.hostsFile) {
 			WH_LOG_WARNING("No hosts file");
@@ -417,7 +417,7 @@ void Identity::loadHostsFile() {
 	}
 }
 
-void Identity::loadPrivateKey() {
+void Profile::loadPrivateKey() {
 	try {
 		if (!auth.pki) {
 			throw Exception(EX_OPERATION);
@@ -436,7 +436,7 @@ void Identity::loadPrivateKey() {
 	}
 }
 
-void Identity::loadPublicKey() {
+void Profile::loadPublicKey() {
 	try {
 		if (!auth.pki) {
 			throw Exception(EX_OPERATION);
@@ -455,7 +455,7 @@ void Identity::loadPublicKey() {
 	}
 }
 
-void Identity::loadSSLRoot() {
+void Profile::loadSSLRoot() {
 	try {
 		if (!ssl.enabled) {
 			throw Exception(EX_OPERATION);
@@ -472,7 +472,7 @@ void Identity::loadSSLRoot() {
 	}
 }
 
-void Identity::loadSSLCertificate() {
+void Profile::loadSSLCertificate() {
 	try {
 		if (!ssl.enabled) {
 			throw Exception(EX_OPERATION);
@@ -495,7 +495,7 @@ void Identity::loadSSLCertificate() {
 	}
 }
 
-void Identity::loadSSLKey() {
+void Profile::loadSSLKey() {
 	try {
 		if (!ssl.enabled) {
 			throw Exception(EX_OPERATION);
@@ -512,7 +512,7 @@ void Identity::loadSSLKey() {
 	}
 }
 
-char* Identity::locateConfigurationFile() noexcept {
+char* Profile::locateConfigurationFile() noexcept {
 	try {
 		//Configuration file's path supplied from the command line
 		if (paths.config) {

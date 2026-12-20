@@ -1,7 +1,7 @@
 /**
- * @file Identity.h
+ * @file Profile.h
  *
- * Hub's identity
+ * Hub's profile
  *
  *
  * Copyright (C) 2018 Amit Kumar (amitkriit@gmail.com)
@@ -22,8 +22,8 @@
  *
  */
 
-#ifndef WH_HUB_IDENTITY_H_
-#define WH_HUB_IDENTITY_H_
+#ifndef WH_HUB_PROFILE_H_
+#define WH_HUB_PROFILE_H_
 #include "../base/Options.h"
 #include "../base/security/SSLContext.h"
 #include "../base/security/Trust.h"
@@ -33,20 +33,20 @@
 /*! @namespace wanhive */
 namespace wanhive {
 /**
- * @brief Hub Settings
- * @details Reads and maintains the hub's basic settings.
+ * @brief Hub's Profile
+ * @details Maintains hub's operational environment.
  */
-class Identity {
+class Profile {
 public:
 	/**
 	 * Constructor: sets configuration file's path.
 	 * @param path configuration file's path
 	 */
-	Identity(const char *path = nullptr) noexcept;
+	Profile(const char *path = nullptr) noexcept;
 	/**
 	 * Destructor
 	 */
-	~Identity();
+	~Profile();
 	/**
 	 * Resets all settings and overrides existing configurations if necessary.
 	 */
@@ -198,4 +198,4 @@ private:
 
 } /* namespace wanhive */
 
-#endif /* WH_HUB_IDENTITY_H_ */
+#endif /* WH_HUB_PROFILE_H_ */

@@ -71,7 +71,7 @@ void Agent::expel(Watcher *w) noexcept {
 void Agent::configure(void *arg) {
 	try {
 		DynamicHub::configure(arg);
-		auto &conf = Identity::getOptions();
+		auto &conf = Profile::getOptions();
 
 		ctx.passkey = conf.getBoolean("AGENT", "passkey");
 		auto password = conf.getString("AGENT", "password", "");
@@ -309,7 +309,7 @@ void Agent::connectToAuthenticator() noexcept {
 		//-----------------------------------------------------------------
 		//Establish new connection
 		NameInfo ni;
-		Identity::getAddress(id, ni);
+		Profile::getAddress(id, ni);
 		s = new Socket(ni);
 		s->setUid(id);
 		if (ctx.passkey) {
@@ -359,7 +359,7 @@ void Agent::connectToOverlay() noexcept {
 		//-----------------------------------------------------------------
 		//Establish new connection
 		NameInfo ni;
-		Identity::getAddress(id, ni);
+		Profile::getAddress(id, ni);
 		s = new Socket(ni);
 		s->setUid(id);
 		s->publish(createFindRootRequest());
@@ -406,7 +406,7 @@ void Agent::findRoot() noexcept {
 		} else {
 			fresh = true;
 			NameInfo ni;
-			Identity::getAddress(boot.root, ni);
+			Profile::getAddress(boot.root, ni);
 			s = new Socket(ni);
 			s->setUid(boot.root);
 			WH_LOG_DEBUG("Connecting with the root node [%llu]", boot.root);
@@ -693,10 +693,10 @@ void Agent::loadIdentifiers(bool auth) {
 		boot.ids.clear();
 		unsigned long long buffer[128];
 		//-----------------------------------------------------------------
-		auto n = Identity::getIdentifiers("BOOTSTRAP",
+		auto n = Profile::getIdentifiers("BOOTSTRAP",
 				(auth ? "auths" : "nodes"), buffer, ArraySize(buffer));
 		if (!n) {
-			n = Identity::getIdentifiers(buffer, ArraySize(buffer),
+			n = Profile::getIdentifiers(buffer, ArraySize(buffer),
 					(auth ? Hosts::AUTHENTICATOR : Hosts::BOOTSTRAP));
 		}
 		//-----------------------------------------------------------------

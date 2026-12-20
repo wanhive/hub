@@ -30,7 +30,7 @@
 namespace wanhive {
 
 TestClient::TestClient(uint64_t id, const char *path) noexcept :
-		Identity { path } {
+		Profile { path } {
 	setSource(id);
 	hostId = id;
 }
@@ -45,7 +45,7 @@ uint64_t TestClient::getHostId() const noexcept {
 
 void TestClient::bootstrap(uint64_t id, int timeout) {
 	try {
-		Identity::reset();
+		Profile::reset();
 		//-----------------------------------------------------------------
 		//Connect with the bootstrap node
 		WH_LOG_INFO("Connecting to the bootstrap node: % " PRIu64, id);
@@ -93,8 +93,8 @@ bool TestClient::authenticate() {
 void TestClient::connect(uint64_t id, int timeout) {
 	try {
 		NameInfo ni;
-		Identity::getAddress(id, ni);
-		Exchange::setSSLContext(Identity::getSSLContext());
+		Profile::getAddress(id, ni);
+		Exchange::setSSLContext(Profile::getSSLContext());
 		Exchange::connect(ni, timeout);
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);

@@ -90,12 +90,12 @@ WH_EDGESOURCES = edge/Beacon.cpp edge/Edge.cpp edge/Gadget.cpp edge/Monitor.cpp 
 
 ## src/hub collection
 WH_HUBHEADERS = hub/Agent.h hub/Alarm.h hub/DynamicHub.h hub/Event.h \
-	hub/Framer.h hub/Hub.h hub/HubInfo.h hub/Identity.h hub/Inotifier.h \
-	hub/Interrupt.h hub/Job.h hub/Logic.h hub/Protocol.h hub/Socket.h \
+	hub/Framer.h hub/Hub.h hub/HubInfo.h hub/Inotifier.h hub/Interrupt.h \
+	hub/Job.h hub/Logic.h hub/Profile.h hub/Protocol.h hub/Socket.h \
 	hub/Stream.h hub/Topic.h hub/Watchers.h
 WH_HUBSOURCES = hub/Agent.cpp hub/Alarm.cpp hub/DynamicHub.cpp hub/Event.cpp \
-	hub/Framer.cpp hub/Hub.cpp hub/HubInfo.cpp hub/Identity.cpp \
-	hub/Inotifier.cpp hub/Interrupt.cpp hub/Job.cpp hub/Logic.cpp \
+	hub/Framer.cpp hub/Hub.cpp hub/HubInfo.cpp hub/Inotifier.cpp \
+	hub/Interrupt.cpp hub/Job.cpp hub/Logic.cpp hub/Profile.cpp \
 	hub/Protocol.cpp hub/Socket.cpp hub/Stream.cpp hub/Topic.cpp \
 	hub/Watchers.cpp
 

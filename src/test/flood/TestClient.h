@@ -24,7 +24,7 @@
 
 #ifndef WH_TEST_FLOOD_TESTCLIENT_H_
 #define WH_TEST_FLOOD_TESTCLIENT_H_
-#include "../../hub/Identity.h"
+#include "../../hub/Profile.h"
 #include "../../hub/Protocol.h"
 
 /*! @namespace wanhive */
@@ -34,7 +34,7 @@ namespace wanhive {
  * the controller. Extend this class to build network testing tools. Asymmetric
  * key based authentication supported.
  */
-class TestClient: protected Identity, protected Protocol {
+class TestClient: protected Profile, protected Protocol {
 public:
 	TestClient(uint64_t id, const char *path) noexcept;
 	virtual ~TestClient();

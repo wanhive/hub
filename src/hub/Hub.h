@@ -27,11 +27,11 @@
 #include "Alarm.h"
 #include "Event.h"
 #include "HubInfo.h"
-#include "Identity.h"
 #include "Inotifier.h"
 #include "Interrupt.h"
 #include "Job.h"
 #include "Logic.h"
+#include "Profile.h"
 #include "Socket.h"
 #include "Stream.h"
 #include "Watchers.h"
@@ -54,7 +54,7 @@ class Hub: public Handler<Alarm>,
 		public Handler<Logic>,
 		public Handler<Socket>,
 		public Handler<Stream>,
-		protected Identity,
+		protected Profile,
 		protected Reactor,
 		private Job,
 		private Task {

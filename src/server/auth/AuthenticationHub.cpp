@@ -69,7 +69,7 @@ void AuthenticationHub::expel(Watcher *w) noexcept {
 void AuthenticationHub::configure(void *arg) {
 	try {
 		DynamicHub::configure(arg);
-		auto &conf = Identity::getOptions();
+		auto &conf = Profile::getOptions();
 		dbi.info.name = conf.getString("AUTH", "database");
 		dbi.command = conf.getString("AUTH", "query", DEF_QUERY);
 		conf.map("RDBMS", loadDatabaseParams, &dbi);

@@ -72,7 +72,7 @@ void OverlayHub::expel(Watcher *w) noexcept {
 void OverlayHub::configure(void *arg) {
 	try {
 		DynamicHub::configure(arg);
-		auto &conf = Identity::getOptions();
+		auto &conf = Profile::getOptions();
 		ctx.enroll = conf.getBoolean("OVERLAY", "enroll");
 		ctx.authenticate = conf.getBoolean("OVERLAY", "authenticate");
 		ctx.refill = conf.getUnsigned("OVERLAY", "refill", TOKEN_RATE);
@@ -84,10 +84,10 @@ void OverlayHub::configure(void *arg) {
 		sscanf(hex, "%llx", &ctx.netmask);
 		ctx.group = conf.getUnsigned("OVERLAY", "group");
 
-		auto n = Identity::getIdentifiers("BOOTSTRAP", "nodes", ctx.nodes,
+		auto n = Profile::getIdentifiers("BOOTSTRAP", "nodes", ctx.nodes,
 				ArraySize(ctx.nodes) - 1);
 		if (!n) {
-			n = Identity::getIdentifiers(ctx.nodes, ArraySize(ctx.nodes) - 1,
+			n = Profile::getIdentifiers(ctx.nodes, ArraySize(ctx.nodes) - 1,
 					Hosts::BOOTSTRAP);
 		}
 		ctx.nodes[n] = 0;
@@ -1382,7 +1382,7 @@ Watcher* OverlayHub::createProxyConnection(unsigned long long id, Digest *hc) {
 		}
 
 		NameInfo ni;
-		Identity::getAddress(id, ni);
+		Profile::getAddress(id, ni);
 		conn = new Socket(ni);
 		//-----------------------------------------------------------------
 		//A session key request is automatically sent out
