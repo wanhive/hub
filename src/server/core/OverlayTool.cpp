@@ -191,8 +191,8 @@ void OverlayTool::connect() {
 	try {
 		NameInfo ni;
 		Identity::getAddress(host, ni);
-		Endpoint::setSSLContext(Identity::getSSLContext());
-		Endpoint::connect(ni, timeout);
+		Exchange::setSSLContext(Identity::getSSLContext());
+		Exchange::connect(ni, timeout);
 		std::cout << "Connected with the host: " << host << std::endl;
 		hostId = host;
 		destinationId = host;
@@ -204,7 +204,7 @@ void OverlayTool::connect() {
 
 void OverlayTool::disconnect() noexcept {
 	if (getSocket() != -1) {
-		Endpoint::disconnect();
+		Exchange::disconnect();
 		std::cout << "Disconnected from the host: " << hostId << std::endl;
 		hostId = 0;
 		destinationId = 0;

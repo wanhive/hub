@@ -1,5 +1,5 @@
 /*
- * Endpoint.cpp
+ * Exchange.cpp
  *
  * Message exchange
  *
@@ -22,38 +22,38 @@
  *
  */
 
-#include "Endpoint.h"
+#include "Exchange.h"
 #include "commands.h"
 #include "../base/common/Exception.h"
 #include "../base/ds/Serializer.h"
 
 namespace wanhive {
 
-Endpoint::Endpoint() noexcept {
+Exchange::Exchange() noexcept {
 
 }
 
-Endpoint::~Endpoint() {
+Exchange::~Exchange() {
 	disconnect();
 }
 
-void Endpoint::setSSLContext(SSLContext *ctx) noexcept {
+void Exchange::setSSLContext(SSLContext *ctx) noexcept {
 	sslContext = ctx;
 }
 
-SSLContext* Endpoint::getSSLContext() const noexcept {
+SSLContext* Exchange::getSSLContext() const noexcept {
 	return sslContext;
 }
 
-void Endpoint::setKeyPair(Trust *pki) noexcept {
+void Exchange::setKeyPair(Trust *pki) noexcept {
 	this->pki = pki;
 }
 
-Trust* Endpoint::getKeyPair() const noexcept {
+Trust* Exchange::getKeyPair() const noexcept {
 	return pki;
 }
 
-void Endpoint::connect(const NameInfo &ni, int timeout) {
+void Exchange::connect(const NameInfo &ni, int timeout) {
 	auto sfd = -1;
 	try {
 		SocketAddress sa;
@@ -68,22 +68,22 @@ void Endpoint::connect(const NameInfo &ni, int timeout) {
 	}
 }
 
-void Endpoint::disconnect() {
+void Exchange::disconnect() {
 	Network::close(sockfd);
 	sockfd = -1;
 	SSLContext::destroy(ssl);
 	ssl = nullptr;
 }
 
-int Endpoint::getSocket() const noexcept {
+int Exchange::getSocket() const noexcept {
 	return sockfd;
 }
 
-SSL* Endpoint::getSSL() const noexcept {
+SSL* Exchange::getSSL() const noexcept {
 	return ssl;
 }
 
-void Endpoint::setSocket(int sfd) {
+void Exchange::setSocket(int sfd) {
 	try {
 		if (sfd == this->sockfd) {
 			return;
@@ -102,7 +102,7 @@ void Endpoint::setSocket(int sfd) {
 	}
 }
 
-void Endpoint::setSSL(SSL *ssl) {
+void Exchange::setSSL(SSL *ssl) {
 	if (ssl == this->ssl) {
 		return;
 	} else if (ssl && sslContext && sslContext->linked(ssl)) {
@@ -114,7 +114,7 @@ void Endpoint::setSSL(SSL *ssl) {
 	}
 }
 
-int Endpoint::releaseSocket() noexcept {
+int Exchange::releaseSocket() noexcept {
 	auto tmp = sockfd;
 	sockfd = -1;
 	SSLContext::destroy(ssl);
@@ -122,7 +122,7 @@ int Endpoint::releaseSocket() noexcept {
 	return tmp;
 }
 
-SSL* Endpoint::releaseSSL() noexcept {
+SSL* Exchange::releaseSSL() noexcept {
 	if (ssl) {
 		auto tmp = ssl;
 		sockfd = -1;
@@ -133,7 +133,7 @@ SSL* Endpoint::releaseSSL() noexcept {
 	}
 }
 
-int Endpoint::swapSocket(int sfd) {
+int Exchange::swapSocket(int sfd) {
 	if (sfd == this->sockfd) {
 		return sfd;
 	} else if (!ssl || SSLContext::setSocket(ssl, sfd)) {
@@ -145,7 +145,7 @@ int Endpoint::swapSocket(int sfd) {
 	}
 }
 
-SSL* Endpoint::swapSSL(SSL *ssl) {
+SSL* Exchange::swapSSL(SSL *ssl) {
 	if (ssl == this->ssl) {
 		return ssl;
 	} else if (ssl && this->ssl && sslContext && sslContext->linked(ssl)
@@ -159,11 +159,11 @@ SSL* Endpoint::swapSSL(SSL *ssl) {
 	}
 }
 
-void Endpoint::setTimeout(int input, int output) const {
+void Exchange::setTimeout(int input, int output) const {
 	Network::setTimeout(sockfd, input, output);
 }
 
-void Endpoint::send(bool sign) {
+void Exchange::send(bool sign) {
 	auto pki = sign ? getKeyPair() : nullptr;
 	if (!ssl) {
 		send(sockfd, *this, pki);
@@ -172,7 +172,7 @@ void Endpoint::send(bool sign) {
 	}
 }
 
-void Endpoint::receive(unsigned int seq, bool verify) {
+void Exchange::receive(unsigned int seq, bool verify) {
 	auto pki = verify ? getKeyPair() : nullptr;
 	if (!ssl) {
 		receive(sockfd, *this, seq, pki);
@@ -181,13 +181,13 @@ void Endpoint::receive(unsigned int seq, bool verify) {
 	}
 }
 
-bool Endpoint::exchange(bool sign, bool verify) {
+bool Exchange::exchange(bool sign, bool verify) {
 	send(sign);
 	receive(header().getSequenceNumber(), verify);
 	return (header().getStatus() == WH_AQLF_ACCEPTED);
 }
 
-void Endpoint::pong() {
+void Exchange::pong() {
 	receive();
 	MessageHeader::writeSource(buffer(), header().getDestination());
 	MessageHeader::writeDestination(buffer(), header().getSource());
@@ -195,7 +195,7 @@ void Endpoint::pong() {
 	send();
 }
 
-int Endpoint::connect(const NameInfo &ni, SocketAddress &sa, int timeout) {
+int Exchange::connect(const NameInfo &ni, SocketAddress &sa, int timeout) {
 	auto sfd = -1;
 	try {
 		if (!strcasecmp(ni.service, "unix")) {
@@ -213,7 +213,7 @@ int Endpoint::connect(const NameInfo &ni, SocketAddress &sa, int timeout) {
 	return sfd;
 }
 
-void Endpoint::send(int sfd, Packet &packet, Trust *pki) {
+void Exchange::send(int sfd, Packet &packet, Trust *pki) {
 	if (!packet.validate()) {
 		throw Exception(EX_RANGE);
 	} else if (!packet.sign(pki)) {
@@ -223,7 +223,7 @@ void Endpoint::send(int sfd, Packet &packet, Trust *pki) {
 	}
 }
 
-void Endpoint::send(SSL *ssl, Packet &packet, Trust *pki) {
+void Exchange::send(SSL *ssl, Packet &packet, Trust *pki) {
 	if (!packet.validate()) {
 		throw Exception(EX_RANGE);
 	} else if (!packet.sign(pki)) {
@@ -233,7 +233,7 @@ void Endpoint::send(SSL *ssl, Packet &packet, Trust *pki) {
 	}
 }
 
-void Endpoint::receive(int sfd, Packet &packet, unsigned int seq, Trust *pki) {
+void Exchange::receive(int sfd, Packet &packet, unsigned int seq, Trust *pki) {
 	packet.clear();
 	do {
 		//Receive the header
@@ -254,7 +254,7 @@ void Endpoint::receive(int sfd, Packet &packet, unsigned int seq, Trust *pki) {
 	}
 }
 
-void Endpoint::receive(SSL *ssl, Packet &packet, unsigned int seq, Trust *pki) {
+void Exchange::receive(SSL *ssl, Packet &packet, unsigned int seq, Trust *pki) {
 	packet.clear();
 	do {
 		//Receive the header

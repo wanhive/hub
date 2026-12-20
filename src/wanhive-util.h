@@ -25,7 +25,7 @@
 #ifndef WH_WANHIVE_UTIL_H_
 #define WH_WANHIVE_UTIL_H_
 
-#include "util/Endpoint.h"
+#include "util/Exchange.h"
 #include "util/FlowControl.h"
 #include "util/Hosts.h"
 #include "util/InstanceID.h"

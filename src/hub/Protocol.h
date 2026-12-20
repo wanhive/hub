@@ -24,7 +24,7 @@
 
 #ifndef WH_HUB_PROTOCOL_H_
 #define WH_HUB_PROTOCOL_H_
-#include "../util/Endpoint.h"
+#include "../util/Exchange.h"
 #include "../util/FlowControl.h"
 #include "../util/Hash.h"
 #include "../util/Message.h"
@@ -45,7 +45,7 @@ struct Token {
  * @brief Wanhive Protocol
  * @details Minimal messaging protocol requiring blocking I/O.
  */
-class Protocol: protected Endpoint, protected FlowControl {
+class Protocol: protected Exchange, protected FlowControl {
 public:
 	Protocol() noexcept;
 	~Protocol();

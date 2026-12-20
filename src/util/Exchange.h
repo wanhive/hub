@@ -1,5 +1,5 @@
 /**
- * @file Endpoint.h
+ * @file Exchange.h
  *
  * Message exchange
  *
@@ -22,29 +22,28 @@
  *
  */
 
-#ifndef WH_UTIL_ENDPOINT_H_
-#define WH_UTIL_ENDPOINT_H_
+#ifndef WH_UTIL_EXCHANGE_H_
+#define WH_UTIL_EXCHANGE_H_
 #include "Packet.h"
 #include "../base/Network.h"
 #include "../base/common/NonCopyable.h"
 #include "../base/security/SSLContext.h"
 
-/*! @namespace wanhive */
 namespace wanhive {
 /**
  * Implementation of the request-response message exchange pattern
  * @note This implementation requires blocking I/O
  */
-class Endpoint: protected Packet, private NonCopyable {
+class Exchange: protected Packet, private NonCopyable {
 public:
 	/**
-	 * Constructor: creates a disconnected endpoint.
+	 * Constructor: creates a disconnected instance.
 	 */
-	Endpoint() noexcept;
+	Exchange() noexcept;
 	/**
 	 * Destructor
 	 */
-	~Endpoint();
+	~Exchange();
 	//-----------------------------------------------------------------
 	/**
 	 * Sets secure connection's context.
@@ -208,4 +207,4 @@ private:
 
 } /* namespace wanhive */
 
-#endif /* WH_UTIL_ENDPOINT_H_ */
+#endif /* WH_UTIL_EXCHANGE_H_ */
