@@ -75,11 +75,19 @@ bool PKI::loadPublicKey(const char *key, bool text) noexcept {
 	}
 }
 
-bool PKI::hasPrivateKey() const noexcept {
+bool PKI::encrypt() const noexcept {
+	return rsa.hasPublicKey();
+}
+
+bool PKI::decrypt() const noexcept {
 	return rsa.hasPrivateKey();
 }
 
-bool PKI::hasPublicKey() const noexcept {
+bool PKI::sign() const noexcept {
+	return rsa.hasPrivateKey();
+}
+
+bool PKI::verify() const noexcept {
 	return rsa.hasPublicKey();
 }
 
@@ -113,13 +121,13 @@ size_t PKI::payload() const noexcept {
 	return PAYLOAD_LENGTH;
 }
 
+size_t PKI::ciphertext(size_t plaintextLength) const noexcept {
+	return (plaintextLength <= PAYLOAD_LENGTH) ? ENCRYPTED_LENGTH : 0;
+}
+
 size_t PKI::fingerprint(bool &fixed) const noexcept {
 	fixed = true;
 	return SIGNATURE_LENGTH;
-}
-
-int PKI::algorithm() const noexcept {
-	return rsa.type();
 }
 
 void PKI::generate(const char *privateKey, const char *publicKey,

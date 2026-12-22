@@ -37,16 +37,28 @@ public:
 	 * Virtual destructor.
 	 */
 	virtual ~Trust() = default;
+	//-----------------------------------------------------------------
 	/**
-	 * Checks the availability of private key.
-	 * @return true if a private key exists, false otherwise
+	 * Checks whether encryption/encapsulation is supported.
+	 * @return true if encryption is available, false otherwise
 	 */
-	virtual bool hasPrivateKey() const noexcept = 0;
+	virtual bool encrypt() const noexcept = 0;
 	/**
-	 * Checks the availability of a public key.
-	 * @return true if a public key exists, false otherwise
+	 * Checks whether decryption/decapsulation is supported.
+	 * @return true if decryption is available, false otherwise
 	 */
-	virtual bool hasPublicKey() const noexcept = 0;
+	virtual bool decrypt() const noexcept = 0;
+	/**
+	 * Checks whether digital signing is supported.
+	 * @return true if signing is available, false otherwise
+	 */
+	virtual bool sign() const noexcept = 0;
+	/**
+	 * Checks whether signature verification is supported.
+	 * @return true if verification is available, false otherwise
+	 */
+	virtual bool verify() const noexcept = 0;
+	//-----------------------------------------------------------------
 	/**
 	 * Performs public key encryption of plaintext.
 	 * @param plaintext original data
@@ -75,23 +87,25 @@ public:
 	 * @return true on successful verification, false on error
 	 */
 	virtual bool verify(Data message, Data signature) noexcept = 0;
+	//-----------------------------------------------------------------
 	/**
 	 * Returns the maximum plaintext length in bytes that can be encrypted.
-	 * @return maximum plaintext size in bytes, 0 if not applicable
+	 * @return maximum plaintext size in bytes, 0 if unlimited or unsupported
 	 */
 	virtual size_t payload() const noexcept = 0;
+	/**
+	 * Returns the ciphertext length in bytes for the given plaintext length.
+	 * @param plaintextLength plaintext size in bytes
+	 * @return ciphertext size in bytes, 0 if unsupported
+	 */
+	virtual size_t ciphertext(size_t plaintextLength) const noexcept = 0;
 	/**
 	 * Returns the maximum digital signature length in bytes.
 	 * @param fixed stores true if the digital signature has a fixed size,
 	 * stores false if the digital signature's size varies.
-	 * @return maximum digital signature size in bytes, 0 if not applicable
+	 * @return maximum digital signature size in bytes, 0 if unsupported
 	 */
 	virtual size_t fingerprint(bool &fixed) const noexcept = 0;
-	/**
-	 * Returns base algorithm's numeric identifier.
-	 * @return algorithm's identifier
-	 */
-	virtual int algorithm() const noexcept = 0;
 };
 
 } /* namespace wanhive */
