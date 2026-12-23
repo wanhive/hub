@@ -84,6 +84,7 @@ bool KeyPair::loadPublicKey(const char *key, bool text) noexcept {
 }
 
 void KeyPair::freePrivateKey() noexcept {
+	_generation += 1;
 	if (_private != _public) {
 		EVP_PKEY_free(_private);
 	}
@@ -91,6 +92,7 @@ void KeyPair::freePrivateKey() noexcept {
 }
 
 void KeyPair::freePublicKey() noexcept {
+	_generation += 1;
 	if (_public != _private) {
 		EVP_PKEY_free(_public);
 	}
@@ -221,6 +223,10 @@ bool KeyPair::generate(const char *privateKey, const char *publicKey,
 			&& store(publicKey, pkey, true, nullptr, nullptr);
 	EVP_PKEY_free(pkey);
 	return status;
+}
+
+unsigned long long KeyPair::generation() const noexcept {
+	return _generation;
 }
 
 unsigned int KeyPair::bits(const EVP_PKEY *pkey) noexcept {

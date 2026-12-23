@@ -178,6 +178,11 @@ protected:
 	bool generate(const char *privateKey, const char *publicKey, size_t bits,
 			char *secret, const EVP_CIPHER *cipher) const noexcept;
 	/**
+	 * Tracks the key pair updates.
+	 * @return generation identifier
+	 */
+	unsigned long long generation() const noexcept;
+	/**
 	 * Returns the cryptographic length of a key in bits.
 	 * @param pkey asymmetric key
 	 * @return cryptographic key length in bits, 0 on error
@@ -215,6 +220,7 @@ private:
 	const char *name;
 	EVP_PKEY *_private { };
 	EVP_PKEY *_public { };
+	unsigned long long _generation { };
 };
 
 } /* namespace wanhive */
