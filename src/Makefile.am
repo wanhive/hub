@@ -123,16 +123,17 @@ WH_TESTSOURCES = test/ds/BufferTest.cpp test/ds/HashTableTest.cpp \
 	test/flood/TestClient.cpp test/flood/NetworkTest.cpp
 
 ## src/util collection
-WH_UTILHEADERS = util/Exchange.h util/FlowControl.h util/Frame.h util/Hash.h \
-	util/Hosts.h util/InstanceID.h util/Message.h util/MessageAddress.h \
+WH_UTILHEADERS = util/Chunk.h util/ChunkHeader.h util/Exchange.h \
+	util/FlowControl.h util/Frame.h util/Hash.h util/Hosts.h \
+	util/InstanceID.h util/Message.h util/MessageAddress.h \
 	util/MessageContext.h util/MessageControl.h util/MessageHeader.h \
 	util/PKI.h util/PQC.h util/Packet.h util/Random.h util/Verifier.h \
 	util/commands.h
-WH_UTILSOURCES = util/Exchange.cpp util/FlowControl.cpp util/Frame.cpp \
-	util/Hash.cpp util/Hosts.cpp util/InstanceID.cpp util/Message.cpp \
-	util/MessageAddress.cpp util/MessageContext.cpp util/MessageControl.cpp \
-	util/MessageHeader.cpp util/PKI.cpp util/PQC.cpp util/Packet.cpp \
-	util/Random.cpp util/Verifier.cpp
+WH_UTILSOURCES = util/Chunk.cpp util/ChunkHeader.cpp util/Exchange.cpp \
+	util/FlowControl.cpp util/Frame.cpp util/Hash.cpp util/Hosts.cpp \
+	util/InstanceID.cpp util/Message.cpp util/MessageAddress.cpp \
+	util/MessageContext.cpp util/MessageControl.cpp util/MessageHeader.cpp \
+	util/PKI.cpp util/PQC.cpp util/Packet.cpp util/Random.cpp util/Verifier.cpp
 
 ## src/ collection
 WH_TOPHEADERS = wanhive.h wanhive-base.h wanhive-edge.h wanhive-hub.h \

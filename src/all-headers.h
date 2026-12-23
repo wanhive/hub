@@ -140,6 +140,8 @@
 #include "reactor/Handler.h"
 #include "reactor/Reactor.h"
 #include "reactor/Watcher.h"
+#include "util/Chunk.h"
+#include "util/ChunkHeader.h"
 #include "util/Exchange.h"
 #include "util/FlowControl.h"
 #include "util/Frame.h"
