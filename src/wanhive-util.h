@@ -31,6 +31,7 @@
 #include "util/InstanceID.h"
 #include "util/Message.h"
 #include "util/PKI.h"
+#include "util/PQC.h"
 #include "util/Random.h"
 #include "util/Verifier.h"
 #include "util/commands.h"
