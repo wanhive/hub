@@ -78,7 +78,7 @@ void ChunkHeader::setFlags(uint16_t flags) noexcept {
 }
 
 void ChunkHeader::get(uint16_t &limit, uint16_t &offset, uint16_t &length,
-		uint16_t &flags) noexcept {
+		uint16_t &flags) const noexcept {
 	limit = meta.limit;
 	offset = meta.offset;
 	length = meta.length;

@@ -107,7 +107,7 @@ public:
 	 * @param flags stores the header flags
 	 */
 	void get(uint16_t &limit, uint16_t &offset, uint16_t &length,
-			uint16_t &flags) noexcept;
+			uint16_t &flags) const noexcept;
 	/**
 	 * Sets the header data.
 	 * @param limit total artifact size in bytes
