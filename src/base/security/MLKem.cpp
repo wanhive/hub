@@ -29,48 +29,88 @@ namespace {
 
 constexpr const char *NAMES[] = { "ML-KEM-512", "ML-KEM-768", "ML-KEM-1024" };
 
+constexpr wanhive::MLKemParam normalize(wanhive::MLKemParam param) noexcept {
+	switch (param) {
+	case wanhive::ML_KEM_512:
+	case wanhive::ML_KEM_768:
+	case wanhive::ML_KEM_1024:
+		return param;
+	default:
+		return wanhive::ML_KEM_512;
+	}
+}
+
 }  // namespace
 
 namespace wanhive {
 
 MLKem::MLKem(MLKemParam param) noexcept :
-		KeyPair { EVP_PKEY_NONE, NAMES[param] } {
+		KeyPair { EVP_PKEY_NONE, NAMES[normalize(param)] }, param { normalize(
+				param) } {
 
 }
 
 MLKem::~MLKem() {
-
+	EVP_PKEY_CTX_free(pkeyctx);
 }
 
 bool MLKem::encapsulate(unsigned char *key, size_t &keyLength,
-		unsigned char *wrapped, size_t &wrappedLength) const noexcept {
-	EVP_PKEY_CTX *ctx { };
+		unsigned char *wrapped, size_t &wrappedLength) noexcept {
 	auto publicKey = getPublicKey();
-	CryptoUtils::clearErrors();
-	auto success = publicKey && (ctx = EVP_PKEY_CTX_new(publicKey, nullptr))
-			&& (EVP_PKEY_encapsulate_init(ctx, nullptr) == 1)
-			&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
-					&keyLength) == 1);
-	EVP_PKEY_CTX_free(ctx);
-	return success;
+	if (publicKey) {
+		auto ctx = pkeyContext(Mode::ENCAPSULATE, publicKey);
+		return ctx
+				&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
+						&keyLength) == 1);
+	}
+	return false;
 }
 
 bool MLKem::decapsulate(const unsigned char *wrapped, size_t wrappedLength,
-		unsigned char *key, size_t &keyLength) const noexcept {
-	EVP_PKEY_CTX *ctx { };
+		unsigned char *key, size_t &keyLength) noexcept {
 	auto privateKey = getPrivateKey();
-	CryptoUtils::clearErrors();
-	auto success = privateKey && (ctx = EVP_PKEY_CTX_new(privateKey, nullptr))
-			&& (EVP_PKEY_decapsulate_init(ctx, nullptr) == 1)
-			&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
-					wrappedLength) == 1);
-	EVP_PKEY_CTX_free(ctx);
-	return success;
+	if (privateKey) {
+		auto ctx = pkeyContext(Mode::DECAPSULATE, privateKey);
+		return ctx
+				&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
+						wrappedLength) == 1);
+	}
+	return false;
 }
 
 bool MLKem::generate(const char *privateKey, const char *publicKey,
 		char *secret) const noexcept {
 	return KeyPair::generate(privateKey, publicKey, 0, secret, nullptr);
+}
+
+EVP_PKEY_CTX* MLKem::pkeyContext(Mode requested, EVP_PKEY *key) noexcept {
+	CryptoUtils::clearErrors();
+	const auto gen = generation();
+	if (!pkeyctx || mode != requested || boundGeneration != gen) {
+		EVP_PKEY_CTX_free(pkeyctx);
+		pkeyctx = EVP_PKEY_CTX_new(key, nullptr);
+		mode = Mode::NONE;
+		boundGeneration = 0;
+		if (!pkeyctx) {
+			return nullptr;
+		}
+	}
+
+	const int ok =
+			(requested == Mode::ENCAPSULATE) ?
+					EVP_PKEY_encapsulate_init(pkeyctx, nullptr) :
+					EVP_PKEY_decapsulate_init(pkeyctx, nullptr);
+	if (ok != 1) {
+		EVP_PKEY_CTX_free(pkeyctx);
+		pkeyctx = nullptr;
+		mode = Mode::NONE;
+		boundGeneration = 0;
+		return nullptr;
+	}
+
+	mode = requested;
+	boundGeneration = gen;
+	return pkeyctx;
 }
 
 } /* namespace wanhive */

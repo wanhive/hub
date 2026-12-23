@@ -75,7 +75,10 @@ public:
 	bool generate(const char *privateKey, const char *publicKey, char *secret =
 			nullptr) const noexcept;
 private:
-	EVP_MD_CTX* mdContext() noexcept;
+	enum class Mode : unsigned char {
+		NONE, SIGN, VERIFY
+	};
+	EVP_MD_CTX* mdContext(Mode requested, EVP_PKEY *key) noexcept;
 public:
 	/*! Private and public key sizes in bytes */
 	static constexpr unsigned int KEY_SIZE = 32;
@@ -83,6 +86,8 @@ public:
 	static constexpr unsigned int SIGNATURE_SIZE = 64;
 private:
 	EVP_MD_CTX *mdctx { };
+	unsigned long long boundGeneration { };
+	Mode mode { Mode::NONE };
 };
 
 } /* namespace wanhive */

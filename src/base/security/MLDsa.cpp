@@ -29,11 +29,23 @@ namespace {
 
 constexpr const char *NAMES[] = { "ML-DSA-44", "ML-DSA-65", "ML-DSA-87" };
 
+constexpr wanhive::MLDsaParam normalize(wanhive::MLDsaParam param) noexcept {
+	switch (param) {
+	case wanhive::ML_DSA_44:
+	case wanhive::ML_DSA_65:
+	case wanhive::ML_DSA_87:
+		return param;
+	default:
+		return wanhive::ML_DSA_44;
+	}
+}
+
 }  // namespace
 namespace wanhive {
 
 MLDsa::MLDsa(MLDsaParam param) noexcept :
-		KeyPair { EVP_PKEY_NONE, NAMES[param] } {
+		KeyPair { EVP_PKEY_NONE, NAMES[normalize(param)] }, param { normalize(
+				param) } {
 
 }
 
@@ -43,35 +55,31 @@ MLDsa::~MLDsa() {
 
 bool MLDsa::sign(const unsigned char *data, size_t dataLength,
 		unsigned char *signature, size_t &signatureLength) noexcept {
-	if (getPrivateKey() && (!dataLength || data)) {
+	auto key = getPrivateKey();
+	if (key && (!dataLength || data)) {
 		auto len = signatureLength;
-		auto ctx = mdContext();
+		auto ctx = mdContext(Mode::SIGN, key);
 		//Sign the data in a single shot
-		auto success = (ctx != nullptr)
-				&& (EVP_DigestSignInit(ctx, nullptr, nullptr, nullptr,
-						getPrivateKey()) == 1)
-				&& (EVP_DigestSign(ctx, signature, &len, data, dataLength) == 1)
-				&& (signatureLength = len);
-		return success;
-	} else {
-		return false;
+		if (ctx
+				&& (EVP_DigestSign(ctx, signature, &len, data, dataLength) == 1)) {
+			signatureLength = len;
+			return true;
+		}
 	}
+	return false;
 }
 
 bool MLDsa::verify(const unsigned char *data, size_t dataLength,
 		const unsigned char *signature, size_t signatureLength) noexcept {
-	if (getPublicKey() && (!dataLength || data) && signature) {
-		auto ctx = mdContext();
+	auto key = getPublicKey();
+	if (key && (!dataLength || data) && signature) {
+		auto ctx = mdContext(Mode::VERIFY, key);
 		//Verify the data in a single shot
-		auto success = (ctx != nullptr)
-				&& (EVP_DigestVerifyInit(ctx, nullptr, nullptr, nullptr,
-						getPublicKey()) == 1)
+		return ctx
 				&& (EVP_DigestVerify(ctx, signature, signatureLength, data,
 						dataLength) == 1);
-		return success;
-	} else {
-		return false;
 	}
+	return false;
 }
 
 bool MLDsa::generate(const char *privateKey, const char *publicKey,
@@ -79,14 +87,37 @@ bool MLDsa::generate(const char *privateKey, const char *publicKey,
 	return KeyPair::generate(privateKey, publicKey, 0, secret, nullptr);
 }
 
-EVP_MD_CTX* MLDsa::mdContext() noexcept {
+EVP_MD_CTX* MLDsa::mdContext(Mode requested, EVP_PKEY *key) noexcept {
 	CryptoUtils::clearErrors();
-	if (mdctx) {
-		EVP_MD_CTX_reset(mdctx);
-	} else {
+	const auto gen = generation();
+	if (!mdctx) {
 		mdctx = EVP_MD_CTX_new();
+		if (!mdctx) {
+			mode = Mode::NONE;
+			boundGeneration = 0;
+			return nullptr;
+		}
+	} else if (mode != requested || boundGeneration != gen) {
+		EVP_MD_CTX_reset(mdctx);
+		mode = Mode::NONE;
+		boundGeneration = 0;
 	}
 
+	const int ok =
+			(requested == Mode::SIGN) ?
+					EVP_DigestSignInit_ex(mdctx, nullptr, nullptr, nullptr,
+							nullptr, key, nullptr) :
+					EVP_DigestVerifyInit_ex(mdctx, nullptr, nullptr, nullptr,
+							nullptr, key, nullptr);
+	if (ok != 1) {
+		EVP_MD_CTX_reset(mdctx);
+		mode = Mode::NONE;
+		boundGeneration = 0;
+		return nullptr;
+	}
+
+	mode = requested;
+	boundGeneration = gen;
 	return mdctx;
 }
 
