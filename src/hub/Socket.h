@@ -162,6 +162,21 @@ public:
 	unsigned long long sent() const noexcept;
 	//-----------------------------------------------------------------
 	/**
+	 * Provides direct access to the staging buffer.
+	 * @return staging buffer's reference
+	 */
+	auto& staged() noexcept {
+		return staging;
+	}
+	/**
+	 * Provides direct access to the staging buffer.
+	 * @return staging buffer's reference
+	 */
+	const auto& staged() const noexcept {
+		return staging;
+	}
+	//-----------------------------------------------------------------
+	/**
 	 * Creates an unnamed socket pair.
 	 * @param sfd stores the paired file descriptor
 	 * @param blocking true for blocking IO, false for non-blocking IO
@@ -194,6 +209,8 @@ public:
 	static constexpr unsigned int READ_BUFFER_SIZE = (Message::MTU << 3);
 	/*! Outgoing message queue's size (must be power of two) */
 	static constexpr unsigned int OUT_QUEUE_SIZE = 1024;
+	/*! Staging buffer's size in bytes */
+	static constexpr unsigned int STAGING_SIZE = 4096;
 private:
 	Topic subscriptions;
 	//-----------------------------------------------------------------
@@ -214,6 +231,7 @@ private:
 	StaticCircularBuffer<unsigned char, READ_BUFFER_SIZE> in;
 	StaticCircularBuffer<Message*, OUT_QUEUE_SIZE> out;
 	StaticBuffer<iovec, OUT_QUEUE_SIZE> egress;
+	StaticBuffer<unsigned char, STAGING_SIZE> staging;
 	//-----------------------------------------------------------------
 	static SSLContext *sslCtx;
 };
