@@ -24,6 +24,15 @@
 
 #include "PKI.h"
 #include "../base/common/Exception.h"
+#include "../base/security/CryptoUtils.h"
+#include <openssl/crypto.h>
+
+namespace {
+
+constexpr unsigned char KEM_INFO[] = "wanhive-pki-rsasve-v1";
+constexpr size_t KEM_INFO_LEN = sizeof(KEM_INFO) - 1;
+
+}  // namespace
 
 namespace wanhive {
 
@@ -117,6 +126,22 @@ bool PKI::verify(Data message, Data signature) noexcept {
 					signature.length);
 }
 
+bool PKI::encode(Cache &secret, Cache &wrapped) noexcept {
+	if (hardened()) {
+		return secureEncode(secret, wrapped);
+	} else {
+		return basicEncode(secret, wrapped);
+	}
+}
+
+bool PKI::decode(Data wrapped, Cache &secret) noexcept {
+	if (hardened()) {
+		return secureDecode(wrapped, secret);
+	} else {
+		return basicDecode(wrapped, secret);
+	}
+}
+
 size_t PKI::payload() const noexcept {
 	return PAYLOAD_LENGTH;
 }
@@ -130,11 +155,140 @@ size_t PKI::fingerprint(bool &fixed) const noexcept {
 	return SIGNATURE_LENGTH;
 }
 
+bool PKI::envelope(size_t &secretLength, size_t &wrappedLength) const noexcept {
+	secretLength = SECRET_LENGTH;
+	wrappedLength = ENCODING_LENGTH;
+	return true;
+}
+
+void PKI::harden(bool enable) noexcept {
+	_harden = enable;
+}
+
+bool PKI::hardened() const noexcept {
+	return _harden;
+}
+
 void PKI::generate(const char *privateKey, const char *publicKey,
 		char *secret) {
 	if (!Rsa { }.generate(privateKey, publicKey, KEY_LENGTH, secret)) {
 		throw Exception(EX_SECURITY);
 	}
+}
+
+bool PKI::basicEncode(Cache &secret, Cache &wrapped) noexcept {
+	if (!encrypt() || (bool(secret.base) != bool(wrapped.base))) {
+		return false;
+	}
+
+	if (!secret.base) {
+		secret.length = SECRET_LENGTH;
+		wrapped.length = ENCODING_LENGTH;
+		return true;
+	} else if (secret.length < SECRET_LENGTH
+			|| wrapped.length < ENCODING_LENGTH) {
+		return false;
+	}
+
+	unsigned char raw[ENCODING_LENGTH] { };
+	size_t rawLen = sizeof(raw);
+	size_t wrappedLen = ENCODING_LENGTH;
+	unsigned int digestLen = 0;
+	const bool ok = rsa.encapsulate(raw, rawLen, wrapped.base, wrappedLen)
+			&& (wrappedLen == ENCODING_LENGTH)
+			&& (EVP_Digest(raw, rawLen, secret.base, &digestLen, EVP_sha256(),
+					nullptr) == 1) && (digestLen == SECRET_LENGTH);
+	OPENSSL_cleanse(raw, sizeof(raw));
+	if (ok) {
+		secret.length = SECRET_LENGTH;
+		wrapped.length = wrappedLen;
+	}
+	return ok;
+}
+
+bool PKI::basicDecode(Data wrapped, Cache &secret) noexcept {
+	if (!decrypt()) {
+		return false;
+	}
+
+	if (!secret.base) {
+		secret.length = SECRET_LENGTH;
+		return true;
+	} else if (!wrapped.base || wrapped.length != ENCODING_LENGTH
+			|| secret.length < SECRET_LENGTH) {
+		return false;
+	}
+
+	unsigned char raw[ENCODING_LENGTH] { };
+	size_t rawLen = sizeof(raw);
+	unsigned int digestLen = 0;
+	const bool ok = rsa.decapsulate(wrapped.base, wrapped.length, raw, rawLen)
+			&& (EVP_Digest(raw, rawLen, secret.base, &digestLen, EVP_sha256(),
+					nullptr) == 1) && (digestLen == SECRET_LENGTH);
+	OPENSSL_cleanse(raw, sizeof(raw));
+	if (ok) {
+		secret.length = SECRET_LENGTH;
+	}
+	return ok;
+}
+
+bool PKI::secureEncode(Cache &secret, Cache &wrapped) noexcept {
+	if (!encrypt() || (bool(secret.base) != bool(wrapped.base))) {
+		return false;
+	}
+
+	if (!secret.base) {
+		secret.length = SECRET_LENGTH;
+		wrapped.length = ENCODING_LENGTH;
+		return true;
+	} else if (secret.length < SECRET_LENGTH
+			|| wrapped.length < ENCODING_LENGTH) {
+		return false;
+	}
+
+	unsigned char rawSecret[ENCODING_LENGTH] { };
+	size_t rawLen = sizeof(rawSecret);
+	size_t wrappedLen = ENCODING_LENGTH;
+
+	const bool ok = rsa.encapsulate(rawSecret, rawLen, wrapped.base, wrappedLen)
+			&& (rawLen == ENCODING_LENGTH) && (wrappedLen == ENCODING_LENGTH)
+			&& CryptoUtils::hkdfSha256(rawSecret, rawLen, nullptr, 0, KEM_INFO,
+					KEM_INFO_LEN, secret.base, SECRET_LENGTH);
+
+	OPENSSL_cleanse(rawSecret, sizeof(rawSecret));
+	if (ok) {
+		secret.length = SECRET_LENGTH;
+		wrapped.length = wrappedLen;
+	}
+	return ok;
+}
+
+bool PKI::secureDecode(Data wrapped, Cache &secret) noexcept {
+	if (!decrypt()) {
+		return false;
+	}
+
+	if (!secret.base) {
+		secret.length = SECRET_LENGTH;
+		return true;
+	} else if (!wrapped.base || wrapped.length != ENCODING_LENGTH
+			|| secret.length < SECRET_LENGTH) {
+		return false;
+	}
+
+	unsigned char rawSecret[ENCODING_LENGTH] { };
+	size_t rawLen = sizeof(rawSecret);
+
+	const bool ok = rsa.decapsulate(wrapped.base, wrapped.length, rawSecret,
+			rawLen) && (rawLen == ENCODING_LENGTH)
+			&& CryptoUtils::hkdfSha256(rawSecret, rawLen, nullptr, 0, KEM_INFO,
+					KEM_INFO_LEN, secret.base, SECRET_LENGTH);
+
+	OPENSSL_cleanse(rawSecret, sizeof(rawSecret));
+	if (ok) {
+		secret.length = SECRET_LENGTH;
+	}
+	return ok;
 }
 
 } /* namespace wanhive */

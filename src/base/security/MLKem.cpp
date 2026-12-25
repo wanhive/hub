@@ -56,26 +56,24 @@ MLKem::~MLKem() {
 
 bool MLKem::encapsulate(unsigned char *key, size_t &keyLength,
 		unsigned char *wrapped, size_t &wrappedLength) noexcept {
-	auto publicKey = getPublicKey();
-	if (publicKey) {
-		auto ctx = pkeyContext(Mode::ENCAPSULATE, publicKey);
-		return ctx
-				&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
-						&keyLength) == 1);
+	if (!getPublicKey() || (bool(key) != bool(wrapped))) {
+		return false;
 	}
-	return false;
+	auto ctx = pkeyContext(Mode::ENCAPSULATE, getPublicKey());
+	return ctx
+			&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
+					&keyLength) == 1);
 }
 
 bool MLKem::decapsulate(const unsigned char *wrapped, size_t wrappedLength,
 		unsigned char *key, size_t &keyLength) noexcept {
-	auto privateKey = getPrivateKey();
-	if (privateKey) {
-		auto ctx = pkeyContext(Mode::DECAPSULATE, privateKey);
-		return ctx
-				&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
-						wrappedLength) == 1);
+	if (!getPrivateKey() || !wrapped || !wrappedLength) {
+		return false;
 	}
-	return false;
+	auto ctx = pkeyContext(Mode::DECAPSULATE, getPrivateKey());
+	return ctx
+			&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
+					wrappedLength) == 1);
 }
 
 bool MLKem::generate(const char *privateKey, const char *publicKey,

@@ -24,6 +24,7 @@
 
 #ifndef WH_BASE_SECURITY_CRYPTOUTILS_H_
 #define WH_BASE_SECURITY_CRYPTOUTILS_H_
+#include <cstddef>
 
 /*! @namespace wanhive */
 namespace wanhive {
@@ -55,6 +56,22 @@ public:
 	 * Clears the error queue.
 	 */
 	static void clearErrors() noexcept;
+	/**
+	 * Derives key material using HKDF-SHA256 (RFC 5869).
+	 * @param ikm input keying material
+	 * @param ikmLength input keying material length in bytes
+	 * @param salt optional salt (can be nullptr when saltLength is 0)
+	 * @param saltLength salt length in bytes
+	 * @param info optional context/application info (can be nullptr when infoLength is 0)
+	 * @param infoLength info length in bytes
+	 * @param out output key buffer
+	 * @param outLength desired output length in bytes (max 255 * 32 = 8160 for SHA-256)
+	 * @return true on success, false on error
+	 */
+	static bool hkdfSha256(const unsigned char *ikm, size_t ikmLength,
+			const unsigned char *salt, size_t saltLength,
+			const unsigned char *info, size_t infoLength, unsigned char *out,
+			size_t outLength) noexcept;
 private:
 	class initializer;
 	static const initializer _init;

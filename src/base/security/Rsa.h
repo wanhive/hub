@@ -43,6 +43,32 @@ public:
 	~Rsa();
 	//-----------------------------------------------------------------
 	/**
+	 * Performs a public key encapsulation operation.
+	 * @param key shared secret output buffer
+	 * @param keyLength shared secret buffer size in bytes as input and
+	 * generated secret's size in bytes as output (value-result argument).
+	 * @param wrapped encapsulated key output buffer, set to nullptr to
+	 * calculate the maximum buffer sizes.
+	 * @param wrappedLength encapsulated key buffer size in bytes as input and
+	 * encapsulated data's size in bytes as output (value-result argument).
+	 * @return true on success, false on error
+	 */
+	bool encapsulate(unsigned char *key, size_t &keyLength,
+			unsigned char *wrapped, size_t &wrappedLength) const noexcept;
+	/**
+	 * Performs a private key de-capsulation operation.
+	 * @param wrapped encapsulated key
+	 * @param wrappedLength encapsulated key's length
+	 * @param key shared secret output buffer, set to nullptr to calculate
+	 * the maximum buffer size.
+	 * @param keyLength shared secret buffer size in bytes as input and
+	 * generated secret's size in bytes as output (value-result argument).
+	 * @return true on success, false on error
+	 */
+	bool decapsulate(const unsigned char *wrapped, size_t wrappedLength,
+			unsigned char *key, size_t &keyLength) const noexcept;
+	//-----------------------------------------------------------------
+	/**
 	 * Encrypts a plain-text using RSA_PKCS1_OAEP_PADDING (SHA-256).
 	 * @param data plain-text input
 	 * @param dataLength plain-text's size in bytes

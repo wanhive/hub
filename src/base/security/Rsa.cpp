@@ -37,6 +37,46 @@ Rsa::~Rsa() {
 
 }
 
+bool Rsa::encapsulate(unsigned char *key, size_t &keyLength,
+		unsigned char *wrapped, size_t &wrappedLength) const noexcept {
+	if (!getPublicKey() || (bool(key) != bool(wrapped))) {
+		return false;
+	}
+
+	CryptoUtils::clearErrors();
+	auto ctx = EVP_PKEY_CTX_new(getPublicKey(), nullptr);
+	if (!ctx) {
+		return false;
+	}
+
+	auto ok = (EVP_PKEY_encapsulate_init(ctx, nullptr) > 0)
+			&& (EVP_PKEY_CTX_set_kem_op(ctx, "RSASVE") > 0)
+			&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
+					&keyLength) > 0);
+	EVP_PKEY_CTX_free(ctx);
+	return ok;
+}
+
+bool Rsa::decapsulate(const unsigned char *wrapped, size_t wrappedLength,
+		unsigned char *key, size_t &keyLength) const noexcept {
+	if (!getPrivateKey() || !wrapped || !wrappedLength) {
+		return false;
+	}
+
+	CryptoUtils::clearErrors();
+	auto ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr);
+	if (!ctx) {
+		return false;
+	}
+
+	auto ok = (EVP_PKEY_decapsulate_init(ctx, nullptr) > 0)
+			&& (EVP_PKEY_CTX_set_kem_op(ctx, "RSASVE") > 0)
+			&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
+					wrappedLength) > 0);
+	EVP_PKEY_CTX_free(ctx);
+	return ok;
+}
+
 bool Rsa::encrypt(const unsigned char *data, size_t dataLength,
 		unsigned char *encrypted, size_t &encryptedLength) const noexcept {
 	if (!getPublicKey() || (dataLength && !data)) {

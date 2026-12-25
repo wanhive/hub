@@ -87,6 +87,20 @@ public:
 	 * @return true on successful verification, false on error
 	 */
 	virtual bool verify(Data message, Data signature) noexcept = 0;
+	/**
+	 * Generates a shared secret and its encapsulated form using the public key.
+	 * @param secret output buffer for the shared secret (base == nullptr queries size)
+	 * @param wrapped output buffer for the encapsulated key (base == nullptr queries size)
+	 * @return true on success, false on error
+	 */
+	virtual bool encode(Cache &secret, Cache &wrapped) noexcept = 0;
+	/**
+	 * Recovers the shared secret from an encapsulated key using the private key.
+	 * @param wrapped encapsulated key
+	 * @param secret output buffer for the shared secret (base == nullptr queries size)
+	 * @return true on success, false on error
+	 */
+	virtual bool decode(Data wrapped, Cache &secret) noexcept = 0;
 	//-----------------------------------------------------------------
 	/**
 	 * Returns the maximum plaintext length in bytes that can be encrypted.
@@ -106,6 +120,14 @@ public:
 	 * @return maximum digital signature size in bytes, 0 if unsupported
 	 */
 	virtual size_t fingerprint(bool &fixed) const noexcept = 0;
+	/**
+	 * Returns the shared secret and encapsulated key sizes in bytes.
+	 * @param secretLength receives the shared secret length in bytes
+	 * @param wrappedLength receives the encapsulated key length in bytes
+	 * @return true if KEM is supported, false otherwise
+	 */
+	virtual bool envelope(size_t &secretLength,
+			size_t &wrappedLength) const noexcept = 0;
 };
 
 } /* namespace wanhive */

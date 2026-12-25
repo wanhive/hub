@@ -120,9 +120,13 @@ public:
 	bool decrypt(Data ciphertext, Cache &plaintext) noexcept override;
 	bool sign(Data message, Cache &signature) noexcept override;
 	bool verify(Data message, Data signature) noexcept override;
+	bool encode(Cache &secret, Cache &wrapped) noexcept override;
+	bool decode(Data wrapped, Cache &secret) noexcept override;
 	size_t payload() const noexcept override;
 	size_t ciphertext(size_t plaintextLength) const noexcept override;
 	size_t fingerprint(bool &fixed) const noexcept override;
+	bool envelope(size_t &secretLength, size_t &wrappedLength) const noexcept
+			override;
 	//-----------------------------------------------------------------
 	/**
 	 * Generates and stores the ML-KEM-768 key pair as PEM-encoded text files.

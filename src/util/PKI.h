@@ -94,10 +94,24 @@ public:
 	bool decrypt(Data ciphertext, Cache &plaintext) noexcept override;
 	bool sign(Data message, Cache &signature) noexcept override;
 	bool verify(Data message, Data signature) noexcept override;
+	bool encode(Cache &secret, Cache &wrapped) noexcept override;
+	bool decode(Data wrapped, Cache &secret) noexcept override;
 	size_t payload() const noexcept override;
 	size_t ciphertext(size_t plaintextLength) const noexcept override;
 	size_t fingerprint(bool &fixed) const noexcept override;
+	bool envelope(size_t &secretLength, size_t &wrappedLength) const noexcept
+			override;
 	//-----------------------------------------------------------------
+	/**
+	 * Enables or disables shared secret's conditioning with HKDF-SHA256.
+	 * @param enable set true to condition, set false to skip
+	 */
+	void harden(bool enable) noexcept;
+	/**
+	 * Returns the shared secret's cryptographic strength.
+	 * @return true if HKDF-SHA256 conditioned, false if needs extra KDF
+	 */
+	bool hardened() const noexcept;
 	/**
 	 * Generates and stores key pair as PEM-encoded text files.
 	 * @param privateKey private key file's path
@@ -106,6 +120,11 @@ public:
 	 */
 	static void generate(const char *privateKey, const char *publicKey,
 			char *secret = nullptr);
+private:
+	bool basicEncode(Cache &secret, Cache &wrapped) noexcept;
+	bool basicDecode(Data wrapped, Cache &secret) noexcept;
+	bool secureEncode(Cache &secret, Cache &wrapped) noexcept;
+	bool secureDecode(Data wrapped, Cache &secret) noexcept;
 public:
 	/*! Key size in bits */
 	static constexpr unsigned int KEY_LENGTH = 3072;
@@ -118,7 +137,10 @@ public:
 	/*! Maximum data size (bytes) which can be encrypted (OAEP-SHA256) */
 	static constexpr unsigned int PAYLOAD_LENGTH = (ENCODING_LENGTH)
 			- ((2 * 256 / 8) + 2);
+	/*! Derived shared secret length in bytes */
+	static constexpr unsigned int SECRET_LENGTH = 32;
 private:
+	bool _harden { false };
 	Rsa rsa;
 };
 

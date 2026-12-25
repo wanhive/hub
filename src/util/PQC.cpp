@@ -104,12 +104,11 @@ bool PQC::encrypt(Data plaintext, Cache &ciphertext) noexcept {
 		return false;
 	}
 
-	unsigned char secret[SECRET_LENGTH] { };
-	size_t secretLen = sizeof(secret);
-	size_t wrappedLen = KEM_CT_LENGTH;
-	if (!kem.encapsulate(secret, secretLen, ciphertext.base, wrappedLen)
-			|| secretLen != SECRET_LENGTH || wrappedLen != KEM_CT_LENGTH) {
-		OPENSSL_cleanse(secret, sizeof(secret));
+	unsigned char secretBuf[SECRET_LENGTH] { };
+	Cache secret { secretBuf, sizeof(secretBuf) };
+	Cache wrapped { ciphertext.base, KEM_CT_LENGTH };
+	if (!encode(secret, wrapped)) {
+		OPENSSL_cleanse(secretBuf, sizeof(secretBuf));
 		return false;
 	}
 
@@ -127,7 +126,7 @@ bool PQC::encrypt(Data plaintext, Cache &ciphertext) noexcept {
 					nullptr) == 1)
 			&& (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN,
 					static_cast<int>(IV_LENGTH), nullptr) == 1)
-			&& (EVP_EncryptInit_ex(ctx, nullptr, nullptr, secret, iv) == 1)
+			&& (EVP_EncryptInit_ex(ctx, nullptr, nullptr, secret.base, iv) == 1)
 			&& (!plaintext.length
 					|| (EVP_EncryptUpdate(ctx, body, &outLen, plaintext.base,
 							static_cast<int>(plaintext.length)) == 1))
@@ -136,7 +135,7 @@ bool PQC::encrypt(Data plaintext, Cache &ciphertext) noexcept {
 			&& (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG,
 					static_cast<int>(TAG_LENGTH), tag) == 1);
 
-	OPENSSL_cleanse(secret, sizeof(secret));
+	OPENSSL_cleanse(secretBuf, sizeof(secretBuf));
 	if (ok) {
 		ciphertext.length = totalLength;
 	}
@@ -159,11 +158,11 @@ bool PQC::decrypt(Data ciphertext, Cache &plaintext) noexcept {
 		return false;
 	}
 
-	unsigned char secret[SECRET_LENGTH] { };
-	size_t secretLen = sizeof(secret);
-	if (!kem.decapsulate(ciphertext.base, KEM_CT_LENGTH, secret, secretLen)
-			|| secretLen != SECRET_LENGTH) {
-		OPENSSL_cleanse(secret, sizeof(secret));
+	unsigned char secretBuf[SECRET_LENGTH] { };
+	Cache secret { secretBuf, sizeof(secretBuf) };
+	const Data wrapped { ciphertext.base, KEM_CT_LENGTH };
+	if (!decode(wrapped, secret)) {
+		OPENSSL_cleanse(secretBuf, sizeof(secretBuf));
 		return false;
 	}
 
@@ -182,7 +181,7 @@ bool PQC::decrypt(Data ciphertext, Cache &plaintext) noexcept {
 					nullptr) == 1)
 			&& (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN,
 					static_cast<int>(IV_LENGTH), nullptr) == 1)
-			&& (EVP_DecryptInit_ex(ctx, nullptr, nullptr, secret, iv) == 1)
+			&& (EVP_DecryptInit_ex(ctx, nullptr, nullptr, secret.base, iv) == 1)
 			&& (!plainLength
 					|| (EVP_DecryptUpdate(ctx, plaintext.base, &outLen, body,
 							static_cast<int>(plainLength)) == 1))
@@ -191,7 +190,7 @@ bool PQC::decrypt(Data ciphertext, Cache &plaintext) noexcept {
 			&& (EVP_DecryptFinal_ex(ctx, plaintext.base + outLen, &finLen) == 1)
 			&& (static_cast<size_t>(outLen + finLen) == plainLength);
 
-	OPENSSL_cleanse(secret, sizeof(secret));
+	OPENSSL_cleanse(secretBuf, sizeof(secretBuf));
 	if (ok) {
 		plaintext.length = plainLength;
 	}
@@ -217,6 +216,55 @@ bool PQC::verify(Data message, Data signature) noexcept {
 					signature.length);
 }
 
+bool PQC::encode(Cache &secret, Cache &wrapped) noexcept {
+	if (!encrypt() || (bool(secret.base) != bool(wrapped.base))) {
+		return false;
+	}
+
+	if (!secret.base) {
+		secret.length = SECRET_LENGTH;
+		wrapped.length = KEM_CT_LENGTH;
+		return true;
+	} else if (secret.length < SECRET_LENGTH
+			|| wrapped.length < KEM_CT_LENGTH) {
+		return false;
+	}
+
+	size_t secretLen = SECRET_LENGTH;
+	size_t wrappedLen = KEM_CT_LENGTH;
+	if (!kem.encapsulate(secret.base, secretLen, wrapped.base, wrappedLen)
+			|| secretLen != SECRET_LENGTH || wrappedLen != KEM_CT_LENGTH) {
+		return false;
+	}
+
+	secret.length = secretLen;
+	wrapped.length = wrappedLen;
+	return true;
+}
+
+bool PQC::decode(Data wrapped, Cache &secret) noexcept {
+	if (!decrypt()) {
+		return false;
+	}
+
+	if (!secret.base) {
+		secret.length = SECRET_LENGTH;
+		return true;
+	} else if (!wrapped.base || wrapped.length != KEM_CT_LENGTH
+			|| secret.length < SECRET_LENGTH) {
+		return false;
+	}
+
+	size_t secretLen = SECRET_LENGTH;
+	if (!kem.decapsulate(wrapped.base, wrapped.length, secret.base, secretLen)
+			|| secretLen != SECRET_LENGTH) {
+		return false;
+	}
+
+	secret.length = secretLen;
+	return true;
+}
+
 size_t PQC::payload() const noexcept {
 	return 0;
 }
@@ -228,6 +276,12 @@ size_t PQC::ciphertext(size_t plaintextLength) const noexcept {
 size_t PQC::fingerprint(bool &fixed) const noexcept {
 	fixed = true;
 	return SIGNATURE_LENGTH;
+}
+
+bool PQC::envelope(size_t &secretLength, size_t &wrappedLength) const noexcept {
+	secretLength = SECRET_LENGTH;
+	wrappedLength = KEM_CT_LENGTH;
+	return true;
 }
 
 void PQC::generateKem(const char *privateKey, const char *publicKey,

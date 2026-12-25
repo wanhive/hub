@@ -36,6 +36,44 @@ X25519::~X25519() {
 
 }
 
+bool X25519::encapsulate(unsigned char *key, size_t &keyLength,
+		unsigned char *wrapped, size_t &wrappedLength) const noexcept {
+	if (!getPublicKey() || (bool(key) != bool(wrapped))) {
+		return false;
+	}
+
+	CryptoUtils::clearErrors();
+	auto ctx = EVP_PKEY_CTX_new(getPublicKey(), nullptr);
+	if (!ctx) {
+		return false;
+	}
+
+	auto ok = (EVP_PKEY_encapsulate_init(ctx, nullptr) == 1)
+			&& (EVP_PKEY_encapsulate(ctx, wrapped, &wrappedLength, key,
+					&keyLength) == 1);
+	EVP_PKEY_CTX_free(ctx);
+	return ok;
+}
+
+bool X25519::decapsulate(const unsigned char *wrapped, size_t wrappedLength,
+		unsigned char *key, size_t &keyLength) const noexcept {
+	if (!getPrivateKey() || !wrapped || !wrappedLength) {
+		return false;
+	}
+
+	CryptoUtils::clearErrors();
+	auto ctx = EVP_PKEY_CTX_new(getPrivateKey(), nullptr);
+	if (!ctx) {
+		return false;
+	}
+
+	auto ok = (EVP_PKEY_decapsulate_init(ctx, nullptr) == 1)
+			&& (EVP_PKEY_decapsulate(ctx, key, &keyLength, wrapped,
+					wrappedLength) == 1);
+	EVP_PKEY_CTX_free(ctx);
+	return ok;
+}
+
 bool X25519::compute(unsigned char *data, size_t &bytes) noexcept {
 	EVP_PKEY_CTX *ctx { };
 	auto privateKey = getPrivateKey();
