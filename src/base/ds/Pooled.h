@@ -91,16 +91,18 @@ wanhive::MemoryPool wanhive::Pooled<X>::pool;
 
 template<typename X>
 wanhive::Pooled<X>::Pooled(char c) noexcept {
-
+	static_assert((alignof(X) <= alignof(max_align_t)));
 }
 
 template<typename X>
 void wanhive::Pooled<X>::initPool(unsigned int count) {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	pool.initialize(sizeof(X), count);
 }
 
 template<typename X>
 void wanhive::Pooled<X>::destroyPool() {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	if (pool.destroy() != 0) {
 		throw Exception(EX_STATE);
 	}
@@ -108,21 +110,25 @@ void wanhive::Pooled<X>::destroyPool() {
 
 template<typename X>
 unsigned int wanhive::Pooled<X>::poolSize() noexcept {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	return pool.capacity();
 }
 
 template<typename X>
 unsigned int wanhive::Pooled<X>::allocated() noexcept {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	return pool.allocated();
 }
 
 template<typename X>
 unsigned int wanhive::Pooled<X>::unallocated() noexcept {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	return poolSize() - allocated();
 }
 
 template<typename X>
 void* wanhive::Pooled<X>::operator new(size_t size) noexcept {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	if (size == sizeof(X)) {
 		return pool.allocate();
 	} else {
@@ -132,6 +138,7 @@ void* wanhive::Pooled<X>::operator new(size_t size) noexcept {
 
 template<typename X>
 void wanhive::Pooled<X>::operator delete(void *p) {
+	static_assert((alignof(X) <= alignof(max_align_t)));
 	pool.deallocate(p);
 }
 
