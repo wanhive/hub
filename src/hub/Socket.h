@@ -165,15 +165,29 @@ public:
 	 * Provides direct access to the staging buffer.
 	 * @return staging buffer's reference
 	 */
-	auto& staged() noexcept {
-		return staging;
+	auto& staging() noexcept {
+		return dump.staging;
 	}
 	/**
-	 * Provides direct access to the staging buffer.
+	 * Provides direct read-only access to the staging buffer.
 	 * @return staging buffer's reference
 	 */
-	const auto& staged() const noexcept {
-		return staging;
+	const auto& staging() const noexcept {
+		return dump.staging;
+	}
+	/**
+	 * Provides mutable access to the usage-agnostic scratch buffer.
+	 * @return base pointer and byte capacity
+	 */
+	Cache scratch() noexcept {
+		return {dump.scratch, sizeof(dump.scratch)};
+	}
+	/**
+	 * Provides read-only access to the usage-agnostic scratch buffer.
+	 * @return const base pointer and byte capacity
+	 */
+	Data scratch() const noexcept {
+		return {dump.scratch, sizeof(dump.scratch)};
 	}
 	//-----------------------------------------------------------------
 	/**
@@ -211,6 +225,8 @@ public:
 	static constexpr unsigned int OUT_QUEUE_SIZE = 1024;
 	/*! Staging buffer's size in bytes */
 	static constexpr unsigned int STAGING_SIZE = 4096;
+	/*! Usage-agnostic storage size in bytes */
+	static constexpr unsigned int SCRATCH_SIZE = 128;
 private:
 	Topic subscriptions;
 	//-----------------------------------------------------------------
@@ -231,7 +247,11 @@ private:
 	StaticCircularBuffer<unsigned char, READ_BUFFER_SIZE> in;
 	StaticCircularBuffer<Message*, OUT_QUEUE_SIZE> out;
 	StaticBuffer<iovec, OUT_QUEUE_SIZE> egress;
-	StaticBuffer<unsigned char, STAGING_SIZE> staging;
+	//-----------------------------------------------------------------
+	struct {
+		StaticBuffer<unsigned char, STAGING_SIZE> staging; //
+		alignas(max_align_t) unsigned char scratch[SCRATCH_SIZE] { };
+	} dump;
 	//-----------------------------------------------------------------
 	static SSLContext *sslCtx;
 };
