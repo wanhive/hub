@@ -26,6 +26,7 @@
 #define WH_BASE_DS_STATICBUFFER_H_
 #include "Twiddler.h"
 #include "../common/reflect.h"
+#include <cstddef>
 #include <cstring>
 
 /*! @namespace wanhive */
@@ -33,10 +34,11 @@ namespace wanhive {
 /**
  * A sequential container of POD (plain old data) types that simulates a single
  * track magnetic tape storage.
- * @tparam X storage type
+ * @tparam X data type
  * @tparam SIZE buffer's size
+ * @tparam ALIGN buffer's alignment
  */
-template<typename X, unsigned int SIZE> class StaticBuffer {
+template<typename X, unsigned int SIZE, size_t ALIGN = alignof(X)> class StaticBuffer {
 public:
 	/**
 	 * Default constructor: creates a new buffer.
@@ -218,39 +220,41 @@ public:
 private:
 	WH_POD_ASSERT(X);
 	static_assert((SIZE > 0), "Bad buffer size");
+	static_assert((ALIGN >= alignof(X)) && ((ALIGN & (ALIGN - 1)) == 0),
+			"Bad alignment");
 	const unsigned int _capacity { SIZE };
 	unsigned int _limit { SIZE };
-	unsigned int _index { };
-	int status { };
-	X storage[SIZE];
+	unsigned int _index { }; //
+	int status { }; //
+	alignas(ALIGN) X storage[SIZE];
 };
 
 } /* namespace wanhive */
 
-template<typename X, unsigned int SIZE>
-wanhive::StaticBuffer<X, SIZE>::StaticBuffer() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+wanhive::StaticBuffer<X, SIZE, ALIGN>::StaticBuffer() noexcept {
 
 }
 
-template<typename X, unsigned int SIZE>
-wanhive::StaticBuffer<X, SIZE>::~StaticBuffer() {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+wanhive::StaticBuffer<X, SIZE, ALIGN>::~StaticBuffer() {
 
 }
 
-template<typename X, unsigned int SIZE>
-void wanhive::StaticBuffer<X, SIZE>::clear() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+void wanhive::StaticBuffer<X, SIZE, ALIGN>::clear() noexcept {
 	_limit = _capacity;
 	_index = 0;
 }
 
-template<typename X, unsigned int SIZE>
-void wanhive::StaticBuffer<X, SIZE>::rewind() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+void wanhive::StaticBuffer<X, SIZE, ALIGN>::rewind() noexcept {
 	_limit = _index;
 	_index = 0;
 }
 
-template<typename X, unsigned int SIZE>
-void wanhive::StaticBuffer<X, SIZE>::pack() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+void wanhive::StaticBuffer<X, SIZE, ALIGN>::pack() noexcept {
 	auto n = space();
 	if (_index && n) {
 		memmove(storage, storage + _index, n * sizeof(X));
@@ -260,18 +264,19 @@ void wanhive::StaticBuffer<X, SIZE>::pack() noexcept {
 	_index = n;
 }
 
-template<typename X, unsigned int SIZE>
-unsigned int wanhive::StaticBuffer<X, SIZE>::capacity() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+unsigned int wanhive::StaticBuffer<X, SIZE, ALIGN>::capacity() const noexcept {
 	return _capacity;
 }
 
-template<typename X, unsigned int SIZE>
-unsigned int wanhive::StaticBuffer<X, SIZE>::getIndex() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+unsigned int wanhive::StaticBuffer<X, SIZE, ALIGN>::getIndex() const noexcept {
 	return _index;
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::setIndex(unsigned int index) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::setIndex(
+		unsigned int index) noexcept {
 	if (index <= _limit) {
 		_index = index;
 		return true;
@@ -280,13 +285,14 @@ bool wanhive::StaticBuffer<X, SIZE>::setIndex(unsigned int index) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-unsigned int wanhive::StaticBuffer<X, SIZE>::getLimit() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+unsigned int wanhive::StaticBuffer<X, SIZE, ALIGN>::getLimit() const noexcept {
 	return _limit;
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::setLimit(unsigned int limit) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::setLimit(
+		unsigned int limit) noexcept {
 	if (limit <= _capacity && limit >= _index) {
 		_limit = limit;
 		return true;
@@ -295,28 +301,28 @@ bool wanhive::StaticBuffer<X, SIZE>::setLimit(unsigned int limit) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-unsigned int wanhive::StaticBuffer<X, SIZE>::space() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+unsigned int wanhive::StaticBuffer<X, SIZE, ALIGN>::space() const noexcept {
 	return _limit - _index;
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::hasSpace() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::hasSpace() const noexcept {
 	return _limit != _index;
 }
 
-template<typename X, unsigned int SIZE>
-int wanhive::StaticBuffer<X, SIZE>::getStatus() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+int wanhive::StaticBuffer<X, SIZE, ALIGN>::getStatus() const noexcept {
 	return status;
 }
 
-template<typename X, unsigned int SIZE>
-void wanhive::StaticBuffer<X, SIZE>::setStatus(int status) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+void wanhive::StaticBuffer<X, SIZE, ALIGN>::setStatus(int status) noexcept {
 	this->status = status;
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::get(X &value) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::get(X &value) noexcept {
 	if (_index != _limit) {
 		value = storage[_index++];
 		return true;
@@ -325,8 +331,8 @@ bool wanhive::StaticBuffer<X, SIZE>::get(X &value) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::get(X &value,
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::get(X &value,
 		unsigned int index) const noexcept {
 	if (index < _limit) {
 		value = storage[index];
@@ -336,8 +342,8 @@ bool wanhive::StaticBuffer<X, SIZE>::get(X &value,
 	}
 }
 
-template<typename X, unsigned int SIZE>
-unsigned int wanhive::StaticBuffer<X, SIZE>::get(X *dest,
+template<typename X, unsigned int SIZE, size_t ALIGN>
+unsigned int wanhive::StaticBuffer<X, SIZE, ALIGN>::get(X *dest,
 		unsigned int length) noexcept {
 	length = Twiddler::min(space(), length);
 	if (dest && length) {
@@ -349,8 +355,8 @@ unsigned int wanhive::StaticBuffer<X, SIZE>::get(X *dest,
 	}
 }
 
-template<typename X, unsigned int SIZE>
-X* wanhive::StaticBuffer<X, SIZE>::get() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+X* wanhive::StaticBuffer<X, SIZE, ALIGN>::get() noexcept {
 	if (_index != _limit) {
 		return &storage[_index++];
 	} else {
@@ -358,8 +364,8 @@ X* wanhive::StaticBuffer<X, SIZE>::get() noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::put(const X &value) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::put(const X &value) noexcept {
 	if (_index != _limit) {
 		storage[_index++] = value;
 		return true;
@@ -368,8 +374,8 @@ bool wanhive::StaticBuffer<X, SIZE>::put(const X &value) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::put(const X &value,
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::put(const X &value,
 		unsigned int index) noexcept {
 	if (index < _limit) {
 		storage[index] = value;
@@ -379,8 +385,8 @@ bool wanhive::StaticBuffer<X, SIZE>::put(const X &value,
 	}
 }
 
-template<typename X, unsigned int SIZE>
-unsigned int wanhive::StaticBuffer<X, SIZE>::put(const X *src,
+template<typename X, unsigned int SIZE, size_t ALIGN>
+unsigned int wanhive::StaticBuffer<X, SIZE, ALIGN>::put(const X *src,
 		unsigned int length) noexcept {
 	length = Twiddler::min(space(), length);
 	if (src && length) {
@@ -392,28 +398,28 @@ unsigned int wanhive::StaticBuffer<X, SIZE>::put(const X *src,
 	}
 }
 
-template<typename X, unsigned int SIZE>
-X* wanhive::StaticBuffer<X, SIZE>::array() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+X* wanhive::StaticBuffer<X, SIZE, ALIGN>::array() noexcept {
 	return storage;
 }
 
-template<typename X, unsigned int SIZE>
-const X* wanhive::StaticBuffer<X, SIZE>::array() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+const X* wanhive::StaticBuffer<X, SIZE, ALIGN>::array() const noexcept {
 	return storage;
 }
 
-template<typename X, unsigned int SIZE>
-X* wanhive::StaticBuffer<X, SIZE>::offset() noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+X* wanhive::StaticBuffer<X, SIZE, ALIGN>::offset() noexcept {
 	return storage + _index;
 }
 
-template<typename X, unsigned int SIZE>
-const X* wanhive::StaticBuffer<X, SIZE>::offset() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+const X* wanhive::StaticBuffer<X, SIZE, ALIGN>::offset() const noexcept {
 	return storage + _index;
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::push(const X &e) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::push(const X &e) noexcept {
 	if (_index != _limit) {
 		storage[_index++] = e;
 		return true;
@@ -422,8 +428,8 @@ bool wanhive::StaticBuffer<X, SIZE>::push(const X &e) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::pop(X &e) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::pop(X &e) noexcept {
 	if (_index) {
 		e = storage[--_index];
 		return true;
@@ -432,8 +438,8 @@ bool wanhive::StaticBuffer<X, SIZE>::pop(X &e) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::peek(X &e) noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::peek(X &e) noexcept {
 	if (_index) {
 		e = storage[_index - 1];
 		return true;
@@ -442,13 +448,13 @@ bool wanhive::StaticBuffer<X, SIZE>::peek(X &e) noexcept {
 	}
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::isFull() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::isFull() const noexcept {
 	return _index == _limit;
 }
 
-template<typename X, unsigned int SIZE>
-bool wanhive::StaticBuffer<X, SIZE>::isEmpty() const noexcept {
+template<typename X, unsigned int SIZE, size_t ALIGN>
+bool wanhive::StaticBuffer<X, SIZE, ALIGN>::isEmpty() const noexcept {
 	return _index == 0;
 }
 
