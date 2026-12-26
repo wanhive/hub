@@ -25,6 +25,7 @@
 #ifndef WH_BASE_DS_SCRATCH_H_
 #define WH_BASE_DS_SCRATCH_H_
 #include "BufferVector.h"
+#include <cstddef>
 
 /*! @namespace wanhive */
 namespace wanhive {
@@ -58,8 +59,8 @@ public:
 	constexpr Data get() const noexcept {
 		return {buffer, sizeof(buffer)};
 	}
-private:
-	//Aligned buffer
+private: //
+	static_assert((SIZE > 0), "Bad scratch buffer size"); //
 	alignas(max_align_t) unsigned char buffer[SIZE] { };
 };
 
