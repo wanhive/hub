@@ -436,11 +436,21 @@ public:
 	static size_t align(size_t size, size_t alignment) noexcept;
 	/**
 	 * Checks a pointer's alignment.
-	 * @param ptr pointer to check
+	 * @param ptr base pointer
 	 * @param alignment a power-of-two value describing the alignment
 	 * @return true if aligned, false if not aligned
 	 */
 	static bool aligned(const void *ptr, size_t alignment) noexcept;
+	/**
+	 * Checks if an aligned storage fits into the buffer.
+	 * @param ptr buffer's pointer
+	 * @param space buffer's capacity
+	 * @param alignment a power-of-two value describing storage's alignment
+	 * @param size storage size
+	 * @return true if aligned storage fits into the buffer, false otherwise
+	 */
+	static bool fits(const void *ptr, size_t space, size_t alignment,
+			size_t size) noexcept;
 };
 
 } /* namespace wanhive */

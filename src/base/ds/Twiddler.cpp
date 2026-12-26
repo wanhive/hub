@@ -25,6 +25,7 @@
 #include "Twiddler.h"
 #include <cctype>
 #include <cstring>
+#include <memory>
 
 namespace {
 
@@ -743,6 +744,17 @@ bool Twiddler::aligned(const void *ptr, size_t alignment) noexcept {
 	if (alignment && !(alignment & (alignment - 1))) {
 		const auto addr = reinterpret_cast<uintptr_t>(ptr);
 		return (addr & (alignment - 1)) == 0;
+	} else {
+		return false;
+	}
+}
+
+bool Twiddler::fits(const void *ptr, size_t space, size_t alignment,
+		size_t size) noexcept {
+	if (ptr && (alignment && !(alignment & (alignment - 1)))) {
+		auto probe = const_cast<void*>(ptr);
+		auto remaining = space;
+		return std::align(alignment, size, probe, remaining) == ptr;
 	} else {
 		return false;
 	}
