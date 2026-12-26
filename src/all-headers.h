@@ -133,6 +133,7 @@
 #include "hub/Logic.h"
 #include "hub/Profile.h"
 #include "hub/Protocol.h"
+#include "hub/Slot.h"
 #include "hub/Socket.h"
 #include "hub/Stream.h"
 #include "hub/Topic.h"
