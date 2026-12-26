@@ -765,7 +765,8 @@ bool OverlayHub::handleTokenRequest(Message *msg) noexcept {
 	 * This call succeeds if the caller is a temporary connection and the
 	 * message is of proper size, otherwise a failure message is sent back.
 	 */
-	if (isEphemeral(origin) && plen <= Hash::SIZE) {
+	if (isEphemeral(origin) && (msg->getSession() == 0)
+			&& (plen <= Hash::SIZE)) {
 		Digest hc { };	//Challenge Key
 		generateNonce(hash, origin, getUid(), &hc);
 		msg->appendBytes(Hash::bytes(hc), Hash::SIZE);
@@ -773,22 +774,22 @@ bool OverlayHub::handleTokenRequest(Message *msg) noexcept {
 		msg->writeDestination(0);
 		msg->setDestination(origin);
 		msg->putStatus(WH_DHT_AQLF_ACCEPTED);
-	} else if (isEphemeral(origin) && plen > Hash::SIZE && verifyHost()
+	} else if (isEphemeral(origin) && (msg->getSession() == 1) && verifyHost()
 			&& getPKI()) {
 		//Extract the challenge key
 		unsigned char pt[Message::MPS] { }; //Challenge
 		Cache challenge { pt, sizeof(pt) };
 		if (getPKI()->decrypt( { msg->getBytes(0), plen }, challenge)
-				&& challenge.length == Hash::SIZE) {
-			msg->setBytes(0, challenge.base, Hash::SIZE);
+				&& challenge.length <= Hash::SIZE) {
+			msg->setBytes(0, challenge.base, challenge.length);
 			//Build and return the session key
 			Digest hc { }; //Response
 			generateNonce(hash, origin, getUid(), &hc);
-			msg->setBytes(Hash::SIZE, Hash::bytes(hc), Hash::SIZE);
+			msg->setBytes(challenge.length, Hash::bytes(hc), Hash::SIZE);
 			msg->writeSource(0);
 			msg->writeDestination(0);
 			msg->setDestination(origin);
-			msg->putLength(Message::HLEN + 2 * Hash::SIZE);
+			msg->putLength(challenge.length + Message::HLEN + Hash::SIZE);
 			msg->putStatus(WH_DHT_AQLF_ACCEPTED);
 			msg->sign(getPKI());
 		} else {

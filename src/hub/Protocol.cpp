@@ -450,6 +450,7 @@ unsigned int Protocol::createRegisterRequest(const MessageAddress &address,
 unsigned int Protocol::createTokenRequest(const MessageAddress &address,
 		uint16_t seq, Token tk, Packet &packet) noexcept {
 	auto length = HLEN;
+	uint8_t session = 0;
 	packet.clear();
 	if (tk.nonce && tk.pki) {
 		unsigned char ct[MPS] { };
@@ -459,13 +460,14 @@ unsigned int Protocol::createTokenRequest(const MessageAddress &address,
 		//Append the challenge at the start of the message
 		Serializer::packib(packet.payload(), challenge.base, challenge.length);
 		length += challenge.length;
+		session = 1;
 	} else if (tk.nonce) {
 		Serializer::packib(packet.payload(), Hash::bytes(tk.nonce), Hash::SIZE);
 		length += Hash::SIZE;
 	}
 
 	packet.header().setAddress(address.getSource(), address.getDestination());
-	packet.header().setControl(length, seq, 0);
+	packet.header().setControl(length, seq, session);
 	packet.header().setContext(WH_CMD_BASIC, WH_QLF_TOKEN, WH_AQLF_REQUEST);
 	packet.packHeader();
 	return packet.header().getLength();

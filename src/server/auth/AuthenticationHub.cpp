@@ -305,7 +305,7 @@ int AuthenticationHub::handleResolutionRequest(Message *message) noexcept {
 int AuthenticationHub::handleTokenRequest(Message *message) noexcept {
 	auto origin = message->getOrigin();
 	auto plen = message->getPayloadLength();
-	if (plen <= Hash::SIZE) {
+	if ((message->getSession() == 0) && (plen <= Hash::SIZE)) {
 		Digest hc { };	//Challenge Key
 		generateNonce(hash, origin, getUid(), &hc);
 		message->appendBytes(Hash::bytes(hc), Hash::SIZE);
@@ -313,21 +313,21 @@ int AuthenticationHub::handleTokenRequest(Message *message) noexcept {
 		message->writeDestination(0);
 		message->setDestination(origin);
 		message->putStatus(WH_AQLF_ACCEPTED);
-	} else if (plen > Hash::SIZE && verifyHost() && getPKI()) {
+	} else if ((message->getSession() == 1) && verifyHost() && getPKI()) {
 		//Extract the challenge key
 		unsigned char pt[Message::MPS] { }; //Challenge
 		Cache challenge { pt, sizeof(pt) };
 		if (getPKI()->decrypt( { message->getBytes(0), plen }, challenge)
-				&& challenge.length == Hash::SIZE) {
-			message->setBytes(0, challenge.base, Hash::SIZE);
+				&& challenge.length <= Hash::SIZE) {
+			message->setBytes(0, challenge.base, challenge.length);
 			//Build and return the session key
 			Digest hc { }; //Response
 			generateNonce(hash, origin, getUid(), &hc);
-			message->setBytes(Hash::SIZE, Hash::bytes(hc), Hash::SIZE);
+			message->setBytes(challenge.length, Hash::bytes(hc), Hash::SIZE);
 			message->writeSource(0);
 			message->writeDestination(0);
 			message->setDestination(origin);
-			message->putLength(Message::HLEN + 2 * Hash::SIZE);
+			message->putLength(challenge.length + Message::HLEN + Hash::SIZE);
 			message->putStatus(WH_AQLF_ACCEPTED);
 			message->sign(getPKI());
 		} else {
