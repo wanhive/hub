@@ -29,13 +29,6 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace {
-
-//Desired alignment of each block
-static constexpr unsigned int ALIGNMENT = (alignof(max_align_t));
-
-}  // namespace
-
 namespace wanhive {
 
 MemoryPool::MemoryPool() noexcept {
@@ -61,7 +54,7 @@ void MemoryPool::initialize(unsigned int size, unsigned int count) {
 		return;
 	}
 
-	size = Twiddler::align(size, Twiddler::power2Ceil(ALIGNMENT));
+	size = Twiddler::align(size, Twiddler::power2Ceil(alignof(max_align_t)));
 	if ((_bucket = calloc(count, size)) == nullptr) {
 		throw Exception(EX_MEMORY);
 	}

@@ -93,6 +93,14 @@ public:
 	 * given value.
 	 */
 	static unsigned int power2Ceil(unsigned int x) noexcept;
+	/**
+	 * Calculates the minimum value greater than or equal to the result of a
+	 * division operation.
+	 * @param n dividend's value
+	 * @param k divisor's value
+	 * @return smallest integer greater than or equal to (dividend / divisor)
+	 */
+	static unsigned int ceiling(unsigned int n, unsigned int k) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Thomas Wang's mix function: for 32-bit integers.
@@ -369,25 +377,6 @@ public:
 	static bool test(const unsigned char *bits, unsigned int index) noexcept;
 	//-----------------------------------------------------------------
 	/**
-	 * Returns the smallest multiple of an alignment greater than or equal to a
-	 * given size.
-	 * @param size applicable size
-	 * @param alignment a power-of-two value describing the alignment
-	 * @return a value that is equal to or greater than the given size and fits
-	 * the given alignment/byte-boundary.
-	 */
-	static unsigned int align(unsigned int size,
-			unsigned int alignment) noexcept;
-	/**
-	 * Calculates the minimum value greater than or equal to the result of a
-	 * division operation.
-	 * @param n dividend's value
-	 * @param k divisor's value
-	 * @return smallest integer greater than or equal to (dividend / divisor)
-	 */
-	static unsigned int ceiling(unsigned int n, unsigned int k) noexcept;
-	//-----------------------------------------------------------------
-	/**
 	 * Converts ASCII string's characters to upper-case. The conversion can be
 	 * done in-place, i.e. the function can safely overwrite the input buffer.
 	 * @param dest output buffer
@@ -435,6 +424,23 @@ public:
 	 * @return modified input string
 	 */
 	static char* trim(char *s, size_t &len) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Returns the smallest multiple of an alignment greater than or equal to a
+	 * given size.
+	 * @param size applicable size
+	 * @param alignment a power-of-two value describing the alignment
+	 * @return a value that is equal to or greater than the given size and fits
+	 * the given alignment/byte-boundary.
+	 */
+	static size_t align(size_t size, size_t alignment) noexcept;
+	/**
+	 * Checks a pointer's alignment.
+	 * @param ptr pointer to check
+	 * @param alignment a power-of-two value describing the alignment
+	 * @return true if aligned, false if not aligned
+	 */
+	static bool aligned(const void *ptr, size_t alignment) noexcept;
 };
 
 } /* namespace wanhive */

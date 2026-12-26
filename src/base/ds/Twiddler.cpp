@@ -290,6 +290,11 @@ unsigned int Twiddler::power2Ceil(unsigned int x) noexcept {
 	}
 }
 
+unsigned int Twiddler::ceiling(unsigned int n, unsigned int k) noexcept {
+	return static_cast<unsigned int>((static_cast<unsigned long long>(n) + k - 1)
+			/ k);
+}
+
 unsigned long Twiddler::mix(unsigned long i) noexcept {
 	i = ~i + (i << 15); // i = (i << 15) - i - 1;
 	i = i ^ (i >> 12);
@@ -657,14 +662,6 @@ bool Twiddler::test(const unsigned char *bits, unsigned int index) noexcept {
 	return (bits[bitSlot(index)] & bitMask(index));
 }
 
-unsigned int Twiddler::align(unsigned int size, unsigned int alignment) noexcept {
-	return ((size + alignment - 1) & ~(alignment - 1));
-}
-
-unsigned int Twiddler::ceiling(unsigned int n, unsigned int k) noexcept {
-	return (n + k - 1) / k;
-}
-
 unsigned int Twiddler::toUpperCase(char *dest, const char *src) noexcept {
 	unsigned int i = 0;
 	for (; src[i]; ++i) {
@@ -731,6 +728,23 @@ char* Twiddler::trim(char *s, size_t &len) noexcept {
 	} else { //All spaces
 		len = 0;
 		return s;
+	}
+}
+
+size_t Twiddler::align(size_t size, size_t alignment) noexcept {
+	if (alignment && !(alignment & (alignment - 1))) {
+		return ((size + alignment - 1) & ~(alignment - 1));
+	} else {
+		return 0;
+	}
+}
+
+bool Twiddler::aligned(const void *ptr, size_t alignment) noexcept {
+	if (alignment && !(alignment & (alignment - 1))) {
+		const auto addr = reinterpret_cast<uintptr_t>(ptr);
+		return (addr & (alignment - 1)) == 0;
+	} else {
+		return false;
 	}
 }
 
