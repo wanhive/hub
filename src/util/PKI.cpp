@@ -176,7 +176,7 @@ void PKI::generate(const char *privateKey, const char *publicKey,
 	}
 }
 
-bool PKI::basicEncode(Cache &secret, Cache &wrapped) noexcept {
+bool PKI::basicEncode(Cache &secret, Cache &wrapped) const noexcept {
 	if (!encrypt() || (bool(secret.base) != bool(wrapped.base))) {
 		return false;
 	}
@@ -206,7 +206,7 @@ bool PKI::basicEncode(Cache &secret, Cache &wrapped) noexcept {
 	return ok;
 }
 
-bool PKI::basicDecode(Data wrapped, Cache &secret) noexcept {
+bool PKI::basicDecode(Data wrapped, Cache &secret) const noexcept {
 	if (!decrypt()) {
 		return false;
 	}
@@ -232,7 +232,7 @@ bool PKI::basicDecode(Data wrapped, Cache &secret) noexcept {
 	return ok;
 }
 
-bool PKI::secureEncode(Cache &secret, Cache &wrapped) noexcept {
+bool PKI::secureEncode(Cache &secret, Cache &wrapped) const noexcept {
 	if (!encrypt() || (bool(secret.base) != bool(wrapped.base))) {
 		return false;
 	}
@@ -263,7 +263,7 @@ bool PKI::secureEncode(Cache &secret, Cache &wrapped) noexcept {
 	return ok;
 }
 
-bool PKI::secureDecode(Data wrapped, Cache &secret) noexcept {
+bool PKI::secureDecode(Data wrapped, Cache &secret) const noexcept {
 	if (!decrypt()) {
 		return false;
 	}

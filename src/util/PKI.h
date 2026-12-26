@@ -121,10 +121,10 @@ public:
 	static void generate(const char *privateKey, const char *publicKey,
 			char *secret = nullptr);
 private:
-	bool basicEncode(Cache &secret, Cache &wrapped) noexcept;
-	bool basicDecode(Data wrapped, Cache &secret) noexcept;
-	bool secureEncode(Cache &secret, Cache &wrapped) noexcept;
-	bool secureDecode(Data wrapped, Cache &secret) noexcept;
+	bool basicEncode(Cache &secret, Cache &wrapped) const noexcept;
+	bool basicDecode(Data wrapped, Cache &secret) const noexcept;
+	bool secureEncode(Cache &secret, Cache &wrapped) const noexcept;
+	bool secureDecode(Data wrapped, Cache &secret) const noexcept;
 public:
 	/*! Key size in bits */
 	static constexpr unsigned int KEY_LENGTH = 3072;
