@@ -26,6 +26,7 @@
 #define WH_HUB_SOCKET_H_
 #include "../base/common/Source.h"
 #include "../base/ds/Pooled.h"
+#include "../base/ds/Scratch.h"
 #include "../base/ds/StaticBuffer.h"
 #include "../base/ds/StaticCircularBuffer.h"
 #include "../base/ipc/inet.h"
@@ -180,14 +181,14 @@ public:
 	 * @return base pointer and byte capacity
 	 */
 	Cache scratch() noexcept {
-		return {dump.scratch, sizeof(dump.scratch)};
+		return dump.scratch.get();
 	}
 	/**
 	 * Provides read-only access to the usage-agnostic scratch buffer.
 	 * @return const base pointer and byte capacity
 	 */
 	Data scratch() const noexcept {
-		return {dump.scratch, sizeof(dump.scratch)};
+		return dump.scratch.get();
 	}
 	//-----------------------------------------------------------------
 	/**
@@ -249,8 +250,8 @@ private:
 	StaticBuffer<iovec, OUT_QUEUE_SIZE> egress;
 	//-----------------------------------------------------------------
 	struct {
-		StaticBuffer<unsigned char, STAGING_SIZE> staging; //
-		alignas(max_align_t) unsigned char scratch[SCRATCH_SIZE] { };
+		StaticBuffer<unsigned char, STAGING_SIZE> staging;
+		Scratch<SCRATCH_SIZE> scratch;
 	} dump;
 	//-----------------------------------------------------------------
 	static SSLContext *sslCtx;

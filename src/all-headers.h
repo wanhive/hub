@@ -58,6 +58,7 @@
 #include "base/ds/MersenneTwister.h"
 #include "base/ds/Pooled.h"
 #include "base/ds/ReadyList.h"
+#include "base/ds/Scratch.h"
 #include "base/ds/Serializer.h"
 #include "base/ds/Spatial.h"
 #include "base/ds/State.h"
