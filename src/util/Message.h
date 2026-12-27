@@ -24,6 +24,7 @@
 
 #ifndef WH_UTIL_MESSAGE_H_
 #define WH_UTIL_MESSAGE_H_
+#include "Chunk.h"
 #include "Packet.h"
 #include "../base/common/Source.h"
 #include "../base/ds/Pooled.h"
@@ -511,6 +512,33 @@ public:
 	 * @return true on success, false on error
 	 */
 	bool appendBytes(const unsigned char *data, unsigned int length) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Reads a chunk from the payload.
+	 * @param index offset in bytes
+	 * @param chunk stores the chunk header and data pointer
+	 * @return true on success, false on error
+	 */
+	bool getChunk(unsigned int index, Chunk &chunk) const noexcept;
+	/**
+	 * Reads a chunk from the payload.
+	 * @param index offset in bytes
+	 * @return valid chunk on success, empty chunk on error
+	 */
+	Chunk getChunk(unsigned int index) const noexcept;
+	/**
+	 * Writes a chunk into the payload.
+	 * @param index offset in bytes
+	 * @param chunk valid chunk
+	 * @return true on success, false on error
+	 */
+	bool setChunk(unsigned int index, const Chunk &chunk) noexcept;
+	/**
+	 * Appends a chunk to the payload and updates the message length.
+	 * @param chunk valid chunk
+	 * @return true on success, false on error
+	 */
+	bool appendChunk(const Chunk &chunk) noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Writes header and payload data and updates the message length.

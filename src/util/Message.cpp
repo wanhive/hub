@@ -27,6 +27,13 @@
 #include "../base/ds/Serializer.h"
 #include <cstdio>
 
+namespace {
+
+static_assert(wanhive::Message::MPS >= wanhive::Chunk::HLEN);
+static constexpr auto MAX_CHUNK = (wanhive::Message::MPS - wanhive::Chunk::HLEN);
+
+}  // namespace
+
 namespace wanhive {
 
 Message::Message(uint64_t origin) noexcept :
@@ -522,6 +529,67 @@ bool Message::appendBytes(const unsigned char *data,
 	} else {
 		return false;
 	}
+}
+
+bool Message::getChunk(unsigned int index, Chunk &chunk) const noexcept {
+	if (index > MAX_CHUNK) {
+		chunk.clear();
+		return false;
+	}
+
+	auto offset = HLEN + index;
+	chunk.header().read(frame().array() + offset);
+	const auto clen = chunk.header().getLength();
+	if (chunk.header().valid() && clen <= (MAX_CHUNK - index)) {
+		offset += Chunk::HLEN;
+		chunk.setData(clen ? (frame().array() + offset) : nullptr);
+		return true;
+	} else {
+		chunk.clear();
+		return false;
+	}
+}
+Chunk Message::getChunk(unsigned int index) const noexcept {
+	Chunk chunk;
+	getChunk(index, chunk);
+	return chunk;
+}
+bool Message::setChunk(unsigned int index, const Chunk &chunk) noexcept {
+	const auto clen = chunk.header().getLength();
+	auto data = chunk.getData();
+	if (!chunk.valid() || (clen > MAX_CHUNK) || (index > (MAX_CHUNK - clen))
+			|| (clen && !data)) {
+		return false;
+	}
+
+	auto offset = HLEN + index;
+	chunk.header().write(frame().array() + offset);
+	if (clen) {
+		offset += Chunk::HLEN;
+		Serializer::packib((frame().array() + offset), data, clen);
+	}
+	return true;
+}
+bool Message::appendChunk(const Chunk &chunk) noexcept {
+	const auto offset = getLength();
+	const auto clen = chunk.header().getLength();
+	auto data = chunk.getData();
+	if (!validate() || !chunk.valid() || (clen > MAX_CHUNK)
+			|| (clen && !data)) {
+		return false;
+	}
+
+	const auto length = offset + Chunk::HLEN + clen;
+	if (!putLength(length)) {
+		return false;
+	}
+
+	chunk.header().write(frame().array() + offset);
+	if (clen) {
+		Serializer::packib((frame().array() + offset + Chunk::HLEN), data,
+				clen);
+	}
+	return true;
 }
 
 bool Message::pack(const MessageHeader &header, const char *format,

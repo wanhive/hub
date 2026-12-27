@@ -76,7 +76,7 @@ public:
 		return _header;
 	}
 	/**
-	 * Provides direct access to the header.
+	 * Provides direct read-only access to the header.
 	 * @return header's reference
 	 */
 	const auto& header() const noexcept {
