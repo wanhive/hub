@@ -124,6 +124,10 @@ public:
 	bool testTopic(unsigned int index) const noexcept override;
 	unsigned long long getOption(int name) const noexcept override;
 	void setOption(int name, unsigned long long value) noexcept override;
+	Staging* staging() noexcept override;
+	const Staging* staging() const noexcept override;
+	Cache scratch() noexcept override;
+	Data scratch() const noexcept override;
 	//-----------------------------------------------------------------
 	/**
 	 * Accepts an incoming connection request.
@@ -163,35 +167,6 @@ public:
 	unsigned long long sent() const noexcept;
 	//-----------------------------------------------------------------
 	/**
-	 * Provides direct access to the staging buffer.
-	 * @return staging buffer's reference
-	 */
-	auto& staging() noexcept {
-		return dump.staging;
-	}
-	/**
-	 * Provides direct read-only access to the staging buffer.
-	 * @return staging buffer's reference
-	 */
-	const auto& staging() const noexcept {
-		return dump.staging;
-	}
-	/**
-	 * Provides mutable access to the usage-agnostic scratch buffer.
-	 * @return base pointer and byte capacity
-	 */
-	Cache scratch() noexcept {
-		return dump.scratch.get();
-	}
-	/**
-	 * Provides read-only access to the usage-agnostic scratch buffer.
-	 * @return const base pointer and byte capacity
-	 */
-	Data scratch() const noexcept {
-		return dump.scratch.get();
-	}
-	//-----------------------------------------------------------------
-	/**
 	 * Creates an unnamed socket pair.
 	 * @param sfd stores the paired file descriptor
 	 * @param blocking true for blocking IO, false for non-blocking IO
@@ -225,9 +200,9 @@ public:
 	/*! Outgoing message queue's size (must be power of two) */
 	static constexpr unsigned int OUT_QUEUE_SIZE = 1024;
 	/*! Staging buffer's size in bytes */
-	static constexpr unsigned int STAGING_SIZE = 4096;
+	static constexpr unsigned int STAGING_SIZE = Staging::CAPACITY;
 	/*! Usage-agnostic storage size in bytes */
-	static constexpr unsigned int SCRATCH_SIZE = 128;
+	static constexpr unsigned int SCRATCH_SIZE = 256;
 private:
 	Topic subscriptions;
 	//-----------------------------------------------------------------
@@ -250,7 +225,7 @@ private:
 	StaticBuffer<iovec, OUT_QUEUE_SIZE> egress;
 	//-----------------------------------------------------------------
 	struct {
-		StaticBuffer<unsigned char, STAGING_SIZE> staging;
+		Staging staging;
 		Scratch<SCRATCH_SIZE> scratch;
 	} dump;
 	//-----------------------------------------------------------------

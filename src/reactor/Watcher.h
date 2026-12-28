@@ -25,10 +25,17 @@
 #ifndef WH_REACTOR_WATCHER_H_
 #define WH_REACTOR_WATCHER_H_
 #include "Descriptor.h"
+#include "../base/ds/BufferVector.h"
 #include "../base/ds/Handle.h"
+#include "../base/ds/StaticBuffer.h"
 
 /*! @namespace wanhive */
 namespace wanhive {
+//-----------------------------------------------------------------
+/**
+ * Staging buffer
+ */
+using Staging = StaticBuffer<unsigned char, 4096>;
 //-----------------------------------------------------------------
 /**
  * Watcher flags
@@ -127,6 +134,27 @@ public:
 	 * @param value option's value
 	 */
 	virtual void setOption(int name, unsigned long long value) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Provides direct access to the staging buffer.
+	 * @return staging buffer's pointer
+	 */
+	virtual Staging* staging() noexcept;
+	/**
+	 * Provides direct read-only access to the staging buffer.
+	 * @return staging buffer's pointer
+	 */
+	virtual const Staging* staging() const noexcept;
+	/**
+	 * Provides mutable access to the usage-agnostic scratch buffer.
+	 * @return base pointer and byte capacity
+	 */
+	virtual Cache scratch() noexcept;
+	/**
+	 * Provides read-only access to the usage-agnostic scratch buffer.
+	 * @return const base pointer and byte capacity
+	 */
+	virtual Data scratch() const noexcept;
 	//-----------------------------------------------------------------
 	/**
 	 * Checks whether the watcher has pending jobs.

@@ -23,6 +23,7 @@
  */
 
 #include "Watcher.h"
+#include "../base/common/Exception.h"
 
 namespace wanhive {
 
@@ -64,6 +65,22 @@ bool Watcher::ready() const noexcept {
 
 FileHandle<Reactor> Watcher::get() const noexcept {
 	return FileHandle<Reactor> { Descriptor::get() };
+}
+
+Staging* Watcher::staging() noexcept {
+	return nullptr;
+}
+
+const Staging* Watcher::staging() const noexcept {
+	return nullptr;
+}
+
+Cache Watcher::scratch() noexcept {
+	return Cache { };
+}
+
+Data Watcher::scratch() const noexcept {
+	return Data { };
 }
 
 } /* namespace wanhive */

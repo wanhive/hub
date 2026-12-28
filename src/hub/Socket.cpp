@@ -29,6 +29,7 @@
 #include "../base/security/CryptoUtils.h"
 #include "../base/unix/SystemException.h"
 #include "Hub.h"
+#include <openssl/crypto.h>
 #include <cerrno>
 
 namespace wanhive {
@@ -194,6 +195,22 @@ void Socket::setOption(int name, unsigned long long value) noexcept {
 	default:
 		break;
 	}
+}
+
+Staging* Socket::staging() noexcept {
+	return &dump.staging;
+}
+
+const Staging* Socket::staging() const noexcept {
+	return &dump.staging;
+}
+
+Cache Socket::scratch() noexcept {
+	return dump.scratch.get();
+}
+
+Data Socket::scratch() const noexcept {
+	return dump.scratch.get();
 }
 
 Socket* Socket::accept(bool blocking) {
@@ -572,6 +589,12 @@ void Socket::offload(size_t bytes) noexcept {
 }
 
 void Socket::cleanup() noexcept {
+	OPENSSL_cleanse(dump.staging.array(), dump.staging.capacity());
+	dump.staging.clear();
+
+	auto scr = dump.scratch.get();
+	OPENSSL_cleanse(scr.base, scr.length);
+
 	SSLContext::destroy(secure.ssl);
 	Message::recycle(next);
 
