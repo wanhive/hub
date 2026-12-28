@@ -24,6 +24,7 @@
 
 #include "Packet.h"
 #include "../base/ds/Serializer.h"
+#include "../base/ds/Twiddler.h"
 
 namespace wanhive {
 
@@ -101,7 +102,7 @@ bool Packet::testLength(unsigned int length) noexcept {
 }
 
 unsigned int Packet::packets(unsigned int bytes) noexcept {
-	return ((unsigned long long) bytes + MPS - 1) / MPS;
+	return Twiddler::ceiling(bytes, MPS);
 }
 
 bool Packet::checkContext(const MessageHeader &header, uint8_t command,
