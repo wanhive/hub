@@ -211,11 +211,14 @@ private:
 			Atomic<>::threadFence(MO_RELEASE);
 		}
 	}
+public:
+	/*! Buffer's capacity */
+	static constexpr unsigned int CAPACITY = (SIZE ? (SIZE - 1) : SIZE);
 private:
 	WH_POD_ASSERT(X);
 	static_assert((SIZE && !(SIZE & (SIZE - 1))), "Invalid buffer size");
 	const unsigned int _size { SIZE };
-	const unsigned int _capacity { (SIZE ? (SIZE - 1) : SIZE) };
+	const unsigned int _capacity { CAPACITY };
 	int status { };
 	unsigned int writeIndex { };
 	unsigned int readIndex { };

@@ -217,6 +217,9 @@ public:
 	 * @return true if the stack is empty, false otherwise.
 	 */
 	bool isEmpty() const noexcept;
+public:
+	/*! Buffer's capacity */
+	static constexpr unsigned int CAPACITY = SIZE;
 private:
 	WH_POD_ASSERT(X);
 	static_assert((SIZE > 0), "Bad buffer size");
