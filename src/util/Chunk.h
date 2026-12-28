@@ -82,6 +82,16 @@ public:
 	const auto& header() const noexcept {
 		return _header;
 	}
+	//-----------------------------------------------------------------
+	/**
+	 * Calculates the number of packets required to carry chunks of data.
+	 * @param mps maximum payload size of a packet in bytes
+	 * @param total total data size in bytes
+	 * @param prefix size of extra data before the first chunk in bytes
+	 * @return packet count, 0 on error
+	 */
+	static unsigned int packets(unsigned int mps, unsigned int total,
+			unsigned int prefix = 0) noexcept;
 public:
 	/*! Serialized header's size in bytes */
 	static constexpr unsigned int HLEN = ChunkHeader::SIZE;

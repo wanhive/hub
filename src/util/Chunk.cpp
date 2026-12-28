@@ -23,6 +23,7 @@
  */
 
 #include "Chunk.h"
+#include "../base/ds/Twiddler.h"
 
 namespace wanhive {
 
@@ -57,6 +58,25 @@ void Chunk::setData(const unsigned char *data) noexcept {
 
 const unsigned char* Chunk::getData() const noexcept {
 	return _data;
+}
+
+unsigned int Chunk::packets(unsigned int mps, unsigned int total,
+		unsigned int prefix) noexcept {
+	if (!total || total > UINT16_MAX || mps <= Chunk::HLEN) {
+		return 0;
+	}
+
+	const auto step = mps - Chunk::HLEN;
+	if (prefix > step) {
+		return 0;
+	}
+
+	const auto first = step - prefix;
+	if (total <= first) {
+		return 1;
+	}
+	const auto remaining = total - first;
+	return 2 + ((remaining - 1) / step);
 }
 
 } /* namespace wanhive */
