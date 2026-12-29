@@ -189,6 +189,7 @@ private:
 	void updateOutFlag() noexcept;
 	unsigned int post() noexcept;
 	void offload(size_t bytes) noexcept;
+	void setup() noexcept;
 	void cleanup() noexcept;
 public:
 	/*! Minimum value for active socket identifier */

@@ -29,7 +29,6 @@
 #include "../base/security/CryptoUtils.h"
 #include "../base/unix/SystemException.h"
 #include "Hub.h"
-#include <openssl/crypto.h>
 #include <cerrno>
 
 namespace wanhive {
@@ -38,12 +37,12 @@ SSLContext *Socket::sslCtx { };
 
 Socket::Socket(int fd) noexcept :
 		Pooled { 0 }, Watcher { fd } {
-	egress.rewind();
+	setup();
 }
 
 Socket::Socket(SSL *ssl) :
 		Pooled { 0 } {
-	egress.rewind();
+	setup();
 	if (ssl && sslCtx && sslCtx->linked(ssl)) {
 		secure.ssl = ssl;
 		Descriptor::set(SSLContext::getSocket(ssl));
@@ -55,7 +54,7 @@ Socket::Socket(SSL *ssl) :
 Socket::Socket(const NameInfo &ni, bool blocking, int timeout) :
 		Pooled { 0 } {
 	try {
-		egress.rewind();
+		setup();
 		SocketAddress sa;
 		if (!strcasecmp(ni.service, "unix")) {
 			Descriptor::set(Network::unixConnect(ni.host, sa, blocking));
@@ -77,7 +76,7 @@ Socket::Socket(const char *service, unsigned int backlog, bool isUnix,
 		bool blocking) :
 		Pooled { 0 } {
 	try {
-		egress.rewind();
+		setup();
 		SocketAddress sa;
 		if (!isUnix) {
 			Descriptor::set(Network::server(service, sa, blocking));
@@ -588,13 +587,12 @@ void Socket::offload(size_t bytes) noexcept {
 	egress.setIndex(egress.getIndex() + count);
 }
 
+void Socket::setup() noexcept {
+	egress.rewind();
+	dump.staging.rewind();
+}
+
 void Socket::cleanup() noexcept {
-	OPENSSL_cleanse(dump.staging.array(), dump.staging.capacity());
-	dump.staging.clear();
-
-	auto scr = dump.scratch.get();
-	OPENSSL_cleanse(scr.base, scr.length);
-
 	SSLContext::destroy(secure.ssl);
 	Message::recycle(next);
 
