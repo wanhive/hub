@@ -98,6 +98,29 @@ public:
 	 * @param destination new destination
 	 */
 	void set(uint64_t source, uint64_t destination) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Establishes equality on the basis of source and destination.
+	 * @param source reference source
+	 * @param destination reference destination
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint64_t source, uint64_t destination) const noexcept;
+	/**
+	 * Establishes equality on the basis of label, source, and destination.
+	 * @param source reference source
+	 * @param destination reference destination
+	 * @param label reference label
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint64_t source, uint64_t destination,
+			uint64_t label) const noexcept;
+	/**
+	 * Indicates whether another object is equal to this instance.
+	 * @param address reference object
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(const MessageAddress &address) const noexcept;
 protected:
 	/**
 	 * Reads the serialized address data.

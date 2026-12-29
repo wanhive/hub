@@ -101,6 +101,35 @@ public:
 	 * @param session new session identifier
 	 */
 	void set(uint16_t length, uint16_t sequenceNumber, uint8_t session) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Establishes equality on the basis of session.
+	 * @param session reference session
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint8_t session) const noexcept;
+	/**
+	 * Establishes equality on the basis of sequence and session.
+	 * @param sequenceNumber reference sequence number
+	 * @param session reference session
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint16_t sequenceNumber, uint8_t session) const noexcept;
+	/**
+	 * Establishes equality on the basis of length, sequence, and session.
+	 * @param length reference length
+	 * @param sequenceNumber reference sequence number
+	 * @param session reference session
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint16_t length, uint16_t sequenceNumber,
+			uint8_t session) const noexcept;
+	/**
+	 * Indicates whether another object is equal to this instance.
+	 * @param control reference object
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(const MessageControl &control) const noexcept;
 protected:
 	/**
 	 * Reads the serialized flow control data.

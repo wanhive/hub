@@ -84,6 +84,25 @@ void MessageControl::set(uint16_t length, uint16_t sequenceNumber,
 	setSession(session);
 }
 
+bool MessageControl::equals(uint8_t session) const noexcept {
+	return (getSession() == session);
+}
+
+bool MessageControl::equals(uint16_t sequenceNumber,
+		uint8_t session) const noexcept {
+	return (getSequenceNumber() == sequenceNumber) && equals(session);
+}
+
+bool MessageControl::equals(uint16_t length, uint16_t sequenceNumber,
+		uint8_t session) const noexcept {
+	return (getLength() == length) && equals(sequenceNumber, session);
+}
+
+bool MessageControl::equals(const MessageControl &control) const noexcept {
+	return equals(control.getLength(), control.getSequenceNumber(),
+			control.getSession());
+}
+
 void MessageControl::read(const unsigned char *data) noexcept {
 	setLength(readLength(data));
 	setSequenceNumber(readSequenceNumber(data));

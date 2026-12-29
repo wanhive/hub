@@ -84,6 +84,24 @@ void MessageContext::set(uint8_t command, uint8_t qualifier,
 	setStatus(status);
 }
 
+bool MessageContext::equals(uint8_t command) const noexcept {
+	return (getCommand() == command);
+}
+
+bool MessageContext::equals(uint8_t command, uint8_t qualifier) const noexcept {
+	return equals(command) && (getQualifier() == qualifier);
+}
+
+bool MessageContext::equals(uint8_t command, uint8_t qualifier,
+		uint8_t status) const noexcept {
+	return equals(command, qualifier) && (getStatus() == status);
+}
+
+bool MessageContext::equals(const MessageContext &context) const noexcept {
+	return equals(context.getCommand(), context.getQualifier(),
+			context.getStatus());
+}
+
 void MessageContext::read(const unsigned char *data) noexcept {
 	setCommand(readCommand(data));
 	setQualifier(readQualifier(data));

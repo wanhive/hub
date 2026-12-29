@@ -100,6 +100,35 @@ public:
 	 * @param status new status code
 	 */
 	void set(uint8_t command, uint8_t qualifier, uint8_t status) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Establishes equality on the basis of command
+	 * @param command reference command
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint8_t command) const noexcept;
+	/**
+	 * Establishes equality on the basis of command and qualifier.
+	 * @param command reference command
+	 * @param qualifier reference qualifier
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint8_t command, uint8_t qualifier) const noexcept;
+	/**
+	 * Establishes equality on the basis of command, qualifier, and status.
+	 * @param command reference command
+	 * @param qualifier reference qualifier
+	 * @param status reference status
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(uint8_t command, uint8_t qualifier,
+			uint8_t status) const noexcept;
+	/**
+	 * Indicates whether another object is equal to this instance.
+	 * @param context reference object
+	 * @return true if equal, false otherwise
+	 */
+	bool equals(const MessageContext &context) const noexcept;
 protected:
 	/**
 	 * Reads the serialized context data.

@@ -80,6 +80,21 @@ void MessageAddress::set(uint64_t source, uint64_t destination) noexcept {
 	setDestination(destination);
 }
 
+bool MessageAddress::equals(uint64_t source,
+		uint64_t destination) const noexcept {
+	return (getSource() == source) && (getDestination() == destination);
+}
+
+bool MessageAddress::equals(uint64_t source, uint64_t destination,
+		uint64_t label) const noexcept {
+	return (getLabel() == label) && equals(source, destination);
+}
+
+bool MessageAddress::equals(const MessageAddress &address) const noexcept {
+	return equals(address.getSource(), address.getDestination(),
+			address.getLabel());
+}
+
 void MessageAddress::read(const unsigned char *data) noexcept {
 	setLabel(readLabel(data));
 	setSource(readSource(data));
