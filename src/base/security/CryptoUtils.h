@@ -57,6 +57,12 @@ public:
 	 */
 	static void clearErrors() noexcept;
 	/**
+	 * Fills sensitive memory location with zeroes.
+	 * @param pointer base pointer
+	 * @param size number of bytes
+	 */
+	static void wipe(void *pointer, size_t size) noexcept;
+	/**
 	 * Derives key material using HKDF-SHA256 (RFC 5869).
 	 * @param ikm input keying material
 	 * @param ikmLength input keying material length in bytes

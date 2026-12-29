@@ -63,6 +63,12 @@ void CryptoUtils::clearErrors() noexcept {
 	ERR_clear_error();
 }
 
+void CryptoUtils::wipe(void *pointer, size_t size) noexcept {
+	if (pointer && size) {
+		OPENSSL_cleanse(pointer, size);
+	}
+}
+
 bool CryptoUtils::hkdfSha256(const unsigned char *ikm, size_t ikmLength,
 		const unsigned char *salt, size_t saltLength, const unsigned char *info,
 		size_t infoLength, unsigned char *out, size_t outLength) noexcept {
