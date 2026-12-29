@@ -28,6 +28,7 @@
 #include "common/Exception.h"
 #include "common/Memory.h"
 #include "ds/Twiddler.h"
+#include <openssl/crypto.h>
 #include <cctype>
 #include <cerrno>
 #include <cmath>
@@ -109,7 +110,7 @@ Options::~Options() {
 void Options::clear() noexcept {
 	for (unsigned int i = 0; i < data.nSections; ++i) {
 		if (data.sections[i].entries) {
-			memset(data.sections[i].entries, 0,
+			OPENSSL_cleanse(data.sections[i].entries,
 					sizeof(Entry) * data.sections[i].capacity);
 			free(data.sections[i].entries);
 		}
