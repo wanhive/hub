@@ -60,6 +60,15 @@ const unsigned char* Chunk::getData() const noexcept {
 	return _data;
 }
 
+unsigned int Chunk::packets(unsigned int mps, unsigned int total) noexcept {
+	if ((total != 0) && (total <= UINT16_MAX) && (mps > Chunk::HLEN)) {
+		const auto step = mps - Chunk::HLEN;
+		return (1 + ((total - 1) / step));
+	} else {
+		return 0;
+	}
+}
+
 unsigned int Chunk::packets(unsigned int mps, unsigned int total,
 		unsigned int prefix) noexcept {
 	if (!total || total > UINT16_MAX || mps <= Chunk::HLEN) {
