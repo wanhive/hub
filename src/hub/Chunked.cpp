@@ -25,19 +25,52 @@
 #include "Chunked.h"
 #include "Slot.h"
 #include "../util/Hash.h"
-#include <openssl/crypto.h>
+#include <cstring>
 #include <type_traits>
 
 namespace {
 
 struct ChunkState {
-	unsigned long long context { };
-	uint16_t limit { };
-	uint16_t received { };
-	uint16_t flags { };
-	uint16_t prefixLength { };
-	unsigned char prefix[2 * wanhive::Hash::SIZE] { };
+	unsigned int received { };
+	struct {
+		unsigned int length { };
+		unsigned char data[2 * wanhive::Hash::SIZE] { };
+	} prefix;
+	struct {
+		unsigned char header[wanhive::Message::HLEN] { };
+	} message;
+	struct {
+		unsigned char header[wanhive::Chunk::HLEN] { };
+	} chunk;
 };
+
+wanhive::MessageHeader getMessageContext(const ChunkState &state) noexcept {
+	return wanhive::MessageHeader { state.message.header };
+}
+
+void setMessageContext(ChunkState &state,
+		const wanhive::MessageHeader &header) noexcept {
+	header.write(state.message.header);
+}
+
+wanhive::ChunkHeader getChunkContext(const ChunkState &state) noexcept {
+	return wanhive::ChunkHeader { state.chunk.header };
+}
+
+void setChunkContext(ChunkState &state,
+		const wanhive::ChunkHeader &header) noexcept {
+	header.write(state.chunk.header);
+}
+
+bool checkContext(const ChunkState &state, const wanhive::MessageHeader &mh,
+		const wanhive::ChunkHeader &ch) noexcept {
+	const auto rmh = getMessageContext(state);
+	const auto rch = getChunkContext(state);
+	return rmh.address().equals(mh.address())
+			&& rmh.control().equals(mh.getSession())
+			&& (rmh.context().equals(mh.context()))
+			&& (rch.getLimit() == ch.getLimit());
+}
 
 static_assert(std::is_trivially_destructible_v<ChunkState>);
 
@@ -47,14 +80,14 @@ namespace wanhive {
 
 void Chunked::reset(Watcher *watcher) noexcept {
 	if (watcher) {
-		if (auto buf = watcher->staging(); buf != nullptr) {
-			OPENSSL_cleanse(buf->array(), buf->capacity());
-			buf->clear();
+		if (auto staging = watcher->staging(); staging != nullptr) {
+			staging->setIndex(0);
+			staging->setLimit(0);
 		}
 
 		if (auto scr = watcher->scratch(); (scr.base && scr.length)) {
 			Slot::free<ChunkState>(scr);
-			OPENSSL_cleanse(scr.base, scr.length);
+			memset(scr.base, 0, scr.length);
 		}
 	}
 }
@@ -63,7 +96,8 @@ bool Chunked::send(Watcher *watcher, const MessageHeader &header, Data blob,
 		Data prefix) noexcept {
 	if (!watcher || !watcher->staging() || !blob.base || !blob.length
 			|| blob.length > Staging::CAPACITY
-			|| (prefix.length && !prefix.base)) {
+			|| (prefix.length && !prefix.base)
+			|| (prefix.length > (2 * Hash::SIZE))) {
 		return false;
 	}
 
@@ -116,31 +150,28 @@ bool Chunked::send(Watcher *watcher, const MessageHeader &header, Data blob,
 }
 
 int Chunked::receive(Watcher *watcher, const Message *message,
-		unsigned long long context, unsigned int prefixLength,
 		Data &assembled) noexcept {
 	Data unused { };
-	return receive(watcher, message, context, prefixLength, assembled, unused);
+	return receive(watcher, message, assembled, unused);
 }
 
-int Chunked::receive(Watcher *watcher, const Message *message,
-		unsigned long long context, unsigned int prefixLength, Data &assembled,
+int Chunked::receive(Watcher *watcher, const Message *message, Data &assembled,
 		Data &prefix) noexcept {
 	if (!watcher || !watcher->staging() || !message
-			|| prefixLength > (2 * Hash::SIZE)) {
+			|| prefix.length > (2 * Hash::SIZE)) {
 		reset(watcher);
 		return -1;
 	}
 
-	auto scr = watcher->scratch();
-	auto state = Slot::get<ChunkState>(scr);
+	auto state = Slot::get<ChunkState>(watcher->scratch());
 	if (!state) {
 		reset(watcher);
 		return -1;
 	}
 
 	auto staging = watcher->staging();
-	const bool isFirst = (state->limit == 0);
-	const unsigned int chunkIndex = isFirst ? prefixLength : 0;
+	const bool isFirst = (staging->getLimit() == 0);
+	const unsigned int chunkIndex = isFirst ? prefix.length : 0;
 
 	Chunk chunk;
 	if (!message->getChunk(chunkIndex, chunk) || !chunk.valid()) {
@@ -149,9 +180,9 @@ int Chunked::receive(Watcher *watcher, const Message *message,
 	}
 
 	const auto &chdr = chunk.header();
-	if (!chdr.getLimit() || !chdr.getLength()
-			|| chdr.getLimit() > staging->capacity()
-			|| message->getPayloadLength() != (chunkIndex + chunk.size())) {
+	if ((isFirst && (state->received || chdr.getOffset())) || !chdr.getLimit()
+			|| !chdr.getLength() || (chdr.getLimit() > staging->capacity())
+			|| (message->getPayloadLength() != (chunkIndex + chunk.size()))) {
 		reset(watcher);
 		return -1;
 	}
@@ -165,24 +196,25 @@ int Chunked::receive(Watcher *watcher, const Message *message,
 
 	if (chdr.getOffset() == 0) {
 		reset(watcher);
-		state = Slot::create<ChunkState>(scr);
+		state = Slot::create<ChunkState>(watcher->scratch());
 		if (!state || !staging->setLimit(chdr.getLimit())) {
 			reset(watcher);
 			return -1;
 		}
-		state->context = context;
-		state->limit = chdr.getLimit();
-		state->received = 0;
-		state->flags = chdr.getFlags();
-		state->prefixLength = static_cast<uint16_t>(prefixLength);
-		if (prefixLength
-				&& !message->getBytes(0, state->prefix, prefixLength)) {
+
+		if (prefix.length
+				&& !message->getBytes(0, state->prefix.data, prefix.length)) {
 			reset(watcher);
 			return -1;
 		}
-	} else if (isFirst || state->limit != chdr.getLimit()
-			|| state->received != chdr.getOffset() || state->context != context
-			|| state->prefixLength != prefixLength) {
+
+		state->prefix.length = static_cast<unsigned int>(prefix.length);
+		setMessageContext(*state, message->header());
+		setChunkContext(*state, chdr);
+	} else if (staging->getLimit() != chdr.getLimit()
+			|| staging->getIndex() != chdr.getOffset()
+			|| !checkContext(*state, message->header(), chdr)
+			|| state->prefix.length != prefix.length) {
 		reset(watcher);
 		return -1;
 	}
@@ -192,13 +224,112 @@ int Chunked::receive(Watcher *watcher, const Message *message,
 		return -1;
 	}
 
-	state->received = static_cast<uint16_t>(state->received + chdr.getLength());
-	state->flags = chdr.getFlags();
+	state->received += chdr.getLength();
 
-	if (staging->isFull()) {
+	if (staging->isFull() && (staging->getIndex() == state->received)) {
+		staging->rewind();
 		assembled = { staging->array(), state->received };
-		prefix = { state->prefixLength ? state->prefix : nullptr,
-				state->prefixLength };
+		prefix = { state->prefix.length ? state->prefix.data : nullptr,
+				state->prefix.length };
+		return 1;
+	}
+	return 0;
+}
+
+int Chunked::receive(Watcher *watcher, const Message *message,
+		Cache &assembled) noexcept {
+	Cache unused { };
+	return receive(watcher, message, assembled, unused);
+}
+
+int Chunked::receive(Watcher *watcher, const Message *message, Cache &assembled,
+		Cache &prefix) noexcept {
+	if (!watcher || !watcher->staging() || !message || !assembled.base
+			|| !assembled.length || prefix.length > (2 * Hash::SIZE)
+			|| (prefix.length && !prefix.base)) {
+		reset(watcher);
+		return -1;
+	}
+
+	auto state = Slot::get<ChunkState>(watcher->scratch());
+	if (!state) {
+		reset(watcher);
+		return -1;
+	}
+
+	auto staging = watcher->staging();
+	const bool isFirst = (staging->getLimit() == 0);
+	const unsigned int chunkIndex = isFirst ? prefix.length : 0;
+
+	Chunk chunk;
+	if (!message->getChunk(chunkIndex, chunk) || !chunk.valid()) {
+		reset(watcher);
+		return -1;
+	}
+
+	const auto &chdr = chunk.header();
+	if ((isFirst && (state->received || chdr.getOffset())) || !chdr.getLimit()
+			|| !chdr.getLength() || (chdr.getLimit() > staging->capacity())
+			|| (message->getPayloadLength() != (chunkIndex + chunk.size()))) {
+		reset(watcher);
+		return -1;
+	}
+
+	const bool isLast = ((chdr.getOffset() + chdr.getLength())
+			== chdr.getLimit());
+	if ((isLast && chdr.getFlags() != 1) || (!isLast && chdr.getFlags() != 0)) {
+		reset(watcher);
+		return -1;
+	}
+
+	if (chdr.getOffset() == 0) {
+		reset(watcher);
+		state = Slot::create<ChunkState>(watcher->scratch());
+		if (!state || !staging->setLimit(chdr.getLimit())) {
+			reset(watcher);
+			return -1;
+		}
+
+		if (prefix.length
+				&& !message->getBytes(0, state->prefix.data, prefix.length)) {
+			reset(watcher);
+			return -1;
+		}
+
+		state->prefix.length = static_cast<uint16_t>(prefix.length);
+		setMessageContext(*state, message->header());
+		setChunkContext(*state, chdr);
+	} else if (staging->getLimit() != chdr.getLimit()
+			|| staging->getIndex() != chdr.getOffset()
+			|| !checkContext(*state, message->header(), chdr)
+			|| state->prefix.length != prefix.length) {
+		reset(watcher);
+		return -1;
+	}
+
+	if (staging->put(chunk.getData(), chdr.getLength()) != chdr.getLength()) {
+		reset(watcher);
+		return -1;
+	}
+
+	state->received += chdr.getLength();
+
+	if (staging->isFull() && (staging->getIndex() == state->received)) {
+		if (assembled.length < state->received
+				|| prefix.length < state->prefix.length) {
+			reset(watcher);
+			return -1;
+		}
+
+		::memcpy(assembled.base, staging->array(), state->received);
+		assembled.length = state->received;
+
+		if (state->prefix.length) {
+			::memcpy(prefix.base, state->prefix.data, state->prefix.length);
+		}
+		prefix.length = state->prefix.length;
+
+		reset(watcher);
 		return 1;
 	}
 	return 0;

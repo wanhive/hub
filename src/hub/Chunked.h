@@ -36,11 +36,11 @@ namespace wanhive {
 class Chunked {
 public:
 	/**
-	 * Cleanses Watcher's staging buffer and resets chunk tracking state in
-	 * watcher's scratch buffer.
+	 * Resets Watcher's staging buffer and scratch buffer for the next cycle.
 	 * @param watcher target watcher (can be nullptr)
 	 */
 	static void reset(Watcher *watcher) noexcept;
+	//-----------------------------------------------------------------
 	/**
 	 * Splits a binary artifact into message frames (with an optional prefix
 	 * placed before the first chunk) and publishes them to a watcher.
@@ -52,33 +52,52 @@ public:
 	 */
 	static bool send(Watcher *w, const MessageHeader &header, Data blob,
 			Data prefix = { }) noexcept;
+	//-----------------------------------------------------------------
 	/**
 	 * Accumulates chunks of data into Watcher's staging buffer and tracks
 	 * the sequence state.
 	 * @param watcher source watcher
 	 * @param message incoming chunk message
-	 * @param context expected binding value
-	 * @param prefixLength byte count preceding the chunk on the first frame
-	 * @param assembled receives the assembled chunk view when return value is 1
+	 * @param assembled receives the assembled chunk view
 	 * @return 1 when complete, 0 if more chunks are expected, -1 on error
 	 */
-	static int receive(Watcher *watcher, const Message *messsage,
-			unsigned long long context, unsigned int prefixLength,
+	static int receive(Watcher *watcher, const Message *message,
 			Data &assembled) noexcept;
 	/**
 	 * Accumulates chunks of data into Watcher's staging buffer, and tracks
 	 * the sequence state and the prefix.
 	 * @param watcher source watcher
 	 * @param message incoming chunk message
-	 * @param context expected binding value
-	 * @param prefixLength byte count preceding the chunk on the first frame
-	 * @param assembled receives the assembled chunk view when return value is 1
-	 * @param prefix receives frame 0's captured prefix view when return value is 1
+	 * @param assembled receives the assembled chunk view
+	 * @param prefix provides the expected prefix length in bytes and receives
+	 * the first frame's captured prefix view
 	 * @return 1 when complete, 0 if more chunks are expected, -1 on error
 	 */
 	static int receive(Watcher *watcher, const Message *message,
-			unsigned long long context, unsigned int prefixLength,
 			Data &assembled, Data &prefix) noexcept;
+	//-----------------------------------------------------------------
+	/**
+	 * Accumulates chunks of data into Watcher's staging buffer and tracks
+	 * the sequence state.
+	 * @param watcher source watcher
+	 * @param message incoming chunk message
+	 * @param assembled stores the assembled chunk
+	 * @return 1 when complete, 0 if more chunks are expected, -1 on error
+	 */
+	static int receive(Watcher *watcher, const Message *message,
+			Cache &assembled) noexcept;
+	/**
+	 * Accumulates chunks of data into Watcher's staging buffer, and tracks
+	 * the sequence state and the prefix.
+	 * @param watcher source watcher
+	 * @param message incoming chunk message
+	 * @param assembled stores the assembled chunk view
+	 * @param prefix provides the expected prefix length in bytes and stores
+	 * the first frame's captured prefix
+	 * @return 1 when complete, 0 if more chunks are expected, -1 on error
+	 */
+	static int receive(Watcher *watcher, const Message *message,
+			Cache &assembled, Cache &prefix) noexcept;
 };
 
 } /* namespace wanhive */
