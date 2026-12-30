@@ -80,6 +80,7 @@
 #include "base/Thread.h"
 #include "base/Timer.h"
 #include "base/TurnGate.h"
+#include "base/Wiper.h"
 #include "base/security/CryptoUtils.h"
 #include "base/security/CSPRNG.h"
 #include "base/security/Ed25519.h"

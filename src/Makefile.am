@@ -70,10 +70,10 @@ WH_VERHEADERS = base/version.h
 WH_VERSOURCES = base/version.cpp
 WH_BASE_TOPHEADERS = base/Network.h base/Options.h base/Selector.h \
 	base/Signal.h base/Storage.h base/System.h base/Thread.h base/Timer.h \
-	base/TurnGate.h
+	base/TurnGate.h base/Wiper.h
 WH_BASE_TOPSOURCES = base/Network.cpp base/Options.cpp base/Selector.cpp \
 	base/Signal.cpp base/Storage.cpp base/System.cpp base/Thread.cpp \
-	base/Timer.cpp base/TurnGate.cpp
+	base/Timer.cpp base/TurnGate.cpp base/Wiper.cpp
 
 ## src/base collection
 WH_BASEHEADERS = $(WH_BASE_COMMONHEADERS) $(WH_BASE_DBHEADERS) \
