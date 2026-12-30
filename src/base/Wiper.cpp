@@ -25,6 +25,7 @@
 #include "Wiper.h"
 #include <cstring>
 #include <openssl/crypto.h>
+
 namespace wanhive {
 
 Wiper::Wiper() noexcept :
