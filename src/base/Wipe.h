@@ -1,5 +1,5 @@
 /**
- * @file Wiper.h
+ * @file Wipe.h
  *
  * Memory wiper
  *
@@ -22,54 +22,43 @@
  *
  */
 
-#ifndef WH_BASE_WIPER_H_
-#define WH_BASE_WIPER_H_
+#ifndef WH_BASE_WIPE_H_
+#define WH_BASE_WIPE_H_
 #include "ds/BufferVector.h"
 #include <cstddef>
 
 /*! @namespace wanhive */
 namespace wanhive {
 /**
- * Wiper types
- */
-enum class WiperType {
-	NORMAL,/**< NORMAL (for normal data) */
-	SECURE /**< SECURE (for sensitive data) */
-};
-/**
  * @brief Memory Wiper
  * @details Fills a memory location with zeroes.
  */
-class Wiper {
+class Wipe {
 public:
 	/**
-	 * Default constructor: creates a normal wiper instance.
+	 * Overwrites memory location with zeroes.
+	 * @param cache base pointer and size in bytes
 	 */
-	Wiper() noexcept;
+	static void normal(Cache cache);
 	/**
-	 * Constructor: creates wiper of a given type.
-	 * @param type wiper type
-	 */
-	Wiper(WiperType type) noexcept;
-	/**
-	 * Destructor
-	 */
-	~Wiper();
-	/**
-	 * Fills a memory location with zeroes.
+	 * Overwrites memory location with zeroes.
 	 * @param pointer base pointer
 	 * @param size size in bytes
 	 */
-	void wipe(void *pointer, size_t size) const noexcept;
+	static void normal(void *pointer, size_t size);
 	/**
-	 * Fills a memory location with zeroes.
+	 * Overwrites memory location with zeroes to wipe sensitive data.
 	 * @param cache base pointer and size in bytes
 	 */
-	void wipe(Cache cache) const noexcept;
-private:
-	const WiperType type;
+	static void secret(Cache cache);
+	/**
+	 * Overwrites memory location with zeroes to wipe sensitive data.
+	 * @param pointer base pointer
+	 * @param size size in bytes
+	 */
+	static void secret(void *pointer, size_t size);
 };
 
 } /* namespace wanhive */
 
-#endif /* WH_BASE_WIPER_H_ */
+#endif /* WH_BASE_WIPE_H_ */

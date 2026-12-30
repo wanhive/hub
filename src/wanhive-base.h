@@ -80,7 +80,7 @@
 #include "base/Thread.h"
 #include "base/Timer.h"
 #include "base/TurnGate.h"
-#include "base/Wiper.h"
+#include "base/Wipe.h"
 
 /*
  * Cryptography

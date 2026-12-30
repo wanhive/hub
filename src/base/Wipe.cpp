@@ -1,5 +1,5 @@
 /*
- * Wiper.cpp
+ * Wipe.cpp
  *
  * Memory wiper
  *
@@ -22,40 +22,30 @@
  *
  */
 
-#include "Wiper.h"
+#include "Wipe.h"
 #include <cstring>
 #include <openssl/crypto.h>
 
 namespace wanhive {
 
-Wiper::Wiper() noexcept :
-		type { WiperType::NORMAL } {
-
+void Wipe::normal(Cache cache) {
+	normal(cache.base, cache.length);
 }
 
-Wiper::Wiper(WiperType type) noexcept :
-		type { type } {
-}
-
-Wiper::~Wiper() {
-
-}
-
-void Wiper::wipe(void *pointer, size_t size) const noexcept {
+void Wipe::normal(void *pointer, size_t size) {
 	if (pointer && size) {
-		switch (type) {
-		case WiperType::NORMAL:
-			memset(pointer, 0, size);
-			return;
-		default:
-			OPENSSL_cleanse(pointer, size);
-			return;
-		}
+		memset(pointer, 0, size);
 	}
 }
 
-void Wiper::wipe(Cache cache) const noexcept {
-	wipe(cache.base, cache.length);
+void Wipe::secret(Cache cache) {
+	secret(cache.base, cache.length);
+}
+
+void Wipe::secret(void *pointer, size_t size) {
+	if (pointer && size) {
+		OPENSSL_cleanse(pointer, size);
+	}
 }
 
 } /* namespace wanhive */
