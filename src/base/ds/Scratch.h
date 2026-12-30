@@ -35,7 +35,7 @@ namespace wanhive {
  * different contexts to avoid allocations.
  * @tparam SIZE buffer size in bytes
  */
-template<size_t SIZE = 256> class Scratch {
+template<unsigned int SIZE = 256> class Scratch {
 public:
 	/**
 	 * Default constructor
@@ -54,11 +54,14 @@ public:
 	}
 	/**
 	 * Provides read-only access to the buffer.
-	 * @return const base pointer and byte capacity
+	 * @return base pointer and byte capacity
 	 */
 	constexpr Data get() const noexcept {
 		return {buffer, sizeof(buffer)};
 	}
+public:
+	/*! Buffer's capacity in bytes */
+	static constexpr unsigned int CAPACITY = SIZE;
 private: //
 	static_assert((SIZE > 0), "Bad scratch buffer size"); //
 	alignas(max_align_t) unsigned char buffer[SIZE] { };
