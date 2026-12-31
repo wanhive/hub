@@ -39,24 +39,24 @@ public:
 	 * Overwrites memory location with zeroes.
 	 * @param cache base pointer and size in bytes
 	 */
-	static void normal(Cache cache);
+	static void clear(Cache cache);
 	/**
 	 * Overwrites memory location with zeroes.
 	 * @param pointer base pointer
 	 * @param size size in bytes
 	 */
-	static void normal(void *pointer, size_t size);
+	static void clear(void *pointer, size_t size);
 	/**
 	 * Overwrites memory location with zeroes to wipe sensitive data.
 	 * @param cache base pointer and size in bytes
 	 */
-	static void secret(Cache cache);
+	static void cleanse(Cache cache);
 	/**
 	 * Overwrites memory location with zeroes to wipe sensitive data.
 	 * @param pointer base pointer
 	 * @param size size in bytes
 	 */
-	static void secret(void *pointer, size_t size);
+	static void cleanse(void *pointer, size_t size);
 };
 
 } /* namespace wanhive */

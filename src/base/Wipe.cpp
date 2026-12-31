@@ -28,21 +28,21 @@
 
 namespace wanhive {
 
-void Wipe::normal(Cache cache) {
-	normal(cache.base, cache.length);
+void Wipe::clear(Cache cache) {
+	clear(cache.base, cache.length);
 }
 
-void Wipe::normal(void *pointer, size_t size) {
+void Wipe::clear(void *pointer, size_t size) {
 	if (pointer && size) {
 		memset(pointer, 0, size);
 	}
 }
 
-void Wipe::secret(Cache cache) {
-	secret(cache.base, cache.length);
+void Wipe::cleanse(Cache cache) {
+	cleanse(cache.base, cache.length);
 }
 
-void Wipe::secret(void *pointer, size_t size) {
+void Wipe::cleanse(void *pointer, size_t size) {
 	if (pointer && size) {
 		OPENSSL_cleanse(pointer, size);
 	}
