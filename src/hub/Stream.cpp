@@ -89,7 +89,7 @@ void Stream::stop() noexcept {
 
 }
 
-bool Stream::callback(void *arg) noexcept {
+bool Stream::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Stream> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

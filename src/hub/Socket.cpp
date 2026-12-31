@@ -137,7 +137,7 @@ void Socket::stop() noexcept {
 	Network::shutdown(Descriptor::get());
 }
 
-bool Socket::callback(void *arg) noexcept {
+bool Socket::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Socket> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

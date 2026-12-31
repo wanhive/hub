@@ -43,7 +43,7 @@ void Logic::stop() noexcept {
 
 }
 
-bool Logic::callback(void *arg) noexcept {
+bool Logic::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Logic> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

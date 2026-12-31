@@ -53,7 +53,7 @@ public:
 	//-----------------------------------------------------------------
 	void start() override;
 	void stop() noexcept override;
-	bool callback(void *arg) noexcept override;
+	bool watch(void *arg) noexcept override;
 	bool publish(void *arg) noexcept override;
 	//-----------------------------------------------------------------
 	/**

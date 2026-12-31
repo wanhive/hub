@@ -230,7 +230,7 @@ void Hub::admit(Watcher *w) {
 
 bool Hub::react(Watcher *w) noexcept {
 	if (w->getReference() == this) {
-		return w->callback(nullptr);
+		return w->watch(nullptr);
 	} else {
 		return false;
 	}

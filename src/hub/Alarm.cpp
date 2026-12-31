@@ -50,7 +50,7 @@ void Alarm::stop() noexcept {
 	}
 }
 
-bool Alarm::callback(void *arg) noexcept {
+bool Alarm::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Alarm> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

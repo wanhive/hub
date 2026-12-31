@@ -46,7 +46,7 @@ void Interrupt::stop() noexcept {
 
 }
 
-bool Interrupt::callback(void *arg) noexcept {
+bool Interrupt::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Interrupt> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

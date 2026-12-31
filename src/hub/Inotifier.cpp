@@ -49,7 +49,7 @@ void Inotifier::stop() noexcept {
 
 }
 
-bool Inotifier::callback(void *arg) noexcept {
+bool Inotifier::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Inotifier> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

@@ -52,7 +52,7 @@ void Event::stop() noexcept {
 
 }
 
-bool Event::callback(void *arg) noexcept {
+bool Event::watch(void *arg) noexcept {
 	if (getReference() != nullptr) {
 		Handler<Event> *h = static_cast<Hub*>(getReference());
 		return h->handle(this);

@@ -97,7 +97,7 @@ public:
 	 * @param arg additional argument
 	 * @return true if further processing is required, false otherwise
 	 */
-	virtual bool callback(void *arg) noexcept = 0;
+	virtual bool watch(void *arg) noexcept = 0;
 	/**
 	 * Publishes something to this watcher.
 	 * @param arg published object's pointer
