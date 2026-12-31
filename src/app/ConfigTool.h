@@ -45,7 +45,8 @@ public:
 	 */
 	void execute() noexcept;
 private:
-	static void generateKeyPair();
+	static void generateKEM();
+	static void generateDSA();
 	static void manageHosts();
 	static void generateVerifier();
 private:

@@ -29,7 +29,7 @@
 #include "../base/common/Exception.h"
 #include "../base/common/Logger.h"
 #include "../base/ds/MersenneTwister.h"
-#include "../util/PKI.h"
+#include "../util/PQC.h"
 #include <cstdlib>
 #include <cstring>
 
@@ -66,8 +66,10 @@ Profile::~Profile() {
 	free(paths.options);
 	free(paths.hostsDB);
 	free(paths.hostsFile);
-	free(paths.privateKey);
-	free(paths.publicKey);
+	free(paths.kemPrivateKey);
+	free(paths.kemPublicKey);
+	free(paths.dsaPrivateKey);
+	free(paths.dsaPublicKey);
 	free(paths.sslRoot);
 	free(paths.sslCertificate);
 	free(paths.sslKey);
@@ -189,10 +191,14 @@ const char* Profile::getPath(int context) const noexcept {
 		return paths.hostsDB;
 	case CTX_HOSTS_FILE:
 		return paths.hostsFile;
-	case CTX_PKI_PRIVATE:
-		return paths.privateKey;
-	case CTX_PKI_PUBLIC:
-		return paths.publicKey;
+	case CTX_KEM_PRIVATE:
+		return paths.kemPrivateKey;
+	case CTX_KEM_PUBLIC:
+		return paths.kemPublicKey;
+	case CTX_DSA_PRIVATE:
+		return paths.dsaPrivateKey;
+	case CTX_DSA_PUBLIC:
+		return paths.dsaPublicKey;
 	case CTX_SSL_ROOT:
 		return paths.sslRoot;
 	case CTX_SSL_CERT:
@@ -215,11 +221,17 @@ void Profile::refresh(int context) {
 	case CTX_HOSTS_FILE:
 		loadHostsFile();
 		break;
-	case CTX_PKI_PRIVATE:
-		loadPrivateKey();
+	case CTX_KEM_PRIVATE:
+		loadKemPrivateKey();
 		break;
-	case CTX_PKI_PUBLIC:
-		loadPublicKey();
+	case CTX_KEM_PUBLIC:
+		loadKemPublicKey();
+		break;
+	case CTX_DSA_PRIVATE:
+		loadDsaPrivateKey();
+		break;
+	case CTX_DSA_PUBLIC:
+		loadDsaPublicKey();
 		break;
 	case CTX_SSL_ROOT:
 		loadSSLRoot();
@@ -306,44 +318,64 @@ void Profile::loadHosts() {
 void Profile::loadKeys() {
 	delete auth.pki;
 	auth.pki = nullptr;
-	free(paths.privateKey);
-	free(paths.publicKey);
-	paths.privateKey = options.getPathName("KEYS", "private");
-	paths.publicKey = options.getPathName("KEYS", "public");
+	free(paths.kemPrivateKey);
+	free(paths.kemPublicKey);
+	free(paths.dsaPrivateKey);
+	free(paths.dsaPublicKey);
+	paths.kemPrivateKey = options.getPathName("KEM", "private");
+	paths.kemPublicKey = options.getPathName("KEM", "public");
+	paths.dsaPrivateKey = options.getPathName("DSA", "private");
+	paths.dsaPublicKey = options.getPathName("DSA", "public");
 
-	auth.verify = options.getBoolean("KEYS", "verify");
+	const bool hasAnyKey = paths.kemPrivateKey || paths.kemPublicKey
+			|| paths.dsaPrivateKey || paths.dsaPublicKey;
+	const bool hasPublicKey = paths.kemPublicKey || paths.dsaPublicKey;
+
+	auth.verify = options.getBoolean("OPT", "verify");
 	if (!auth.verify) {
 		WH_LOG_WARNING("Host verification disabled");
-	} else if (!paths.publicKey) {
+	} else if (!hasPublicKey) {
 		WH_LOG_WARNING("Host verification enabled but no public key");
 		auth.verify = false;
 	} else {
 		WH_LOG_INFO("Host verification enabled");
 	}
-	//-----------------------------------------------------------------
+
+	auto clearKeyPaths = [this]() noexcept {
+		free(paths.kemPrivateKey);
+		paths.kemPrivateKey = nullptr;
+		free(paths.kemPublicKey);
+		paths.kemPublicKey = nullptr;
+		free(paths.dsaPrivateKey);
+		paths.dsaPrivateKey = nullptr;
+		free(paths.dsaPublicKey);
+		paths.dsaPublicKey = nullptr;
+	};
+
 	try {
-		if (!paths.publicKey && !paths.privateKey) {
-			WH_LOG_WARNING("Public key infrastructure disabled");
+		if (!hasAnyKey) {
+			WH_LOG_WARNING("Post-quantum cryptography disabled");
 			auth.verify = false;
-		} else {
-			auth.pki = new PKI(paths.privateKey, paths.publicKey);
-			WH_LOG_INFO("Public key infrastructure enabled");
+			return;
 		}
+
+		auto pqc = new PQC();
+		if (!pqc->setupKem(paths.kemPrivateKey, paths.kemPublicKey)
+				|| !pqc->setupDsa(paths.dsaPrivateKey, paths.dsaPublicKey)) {
+			delete pqc;
+			throw Exception(EX_SECURITY);
+		}
+		auth.pki = pqc;
+		WH_LOG_INFO("Post-quantum cryptography enabled");
 	} catch (const BaseException &e) {
 		WH_LOG_EXCEPTION(e);
 		auth.verify = false;
-		free(paths.privateKey);
-		paths.privateKey = nullptr;
-		free(paths.publicKey);
-		paths.publicKey = nullptr;
+		clearKeyPaths();
 		throw;
 	} catch (...) {
 		WH_LOG_EXCEPTION_U();
 		auth.verify = false;
-		free(paths.privateKey);
-		paths.privateKey = nullptr;
-		free(paths.publicKey);
-		paths.publicKey = nullptr;
+		clearKeyPaths();
 		throw Exception(EX_MEMORY);
 	}
 }
@@ -417,16 +449,16 @@ void Profile::loadHostsFile() {
 	}
 }
 
-void Profile::loadPrivateKey() {
+void Profile::loadKemPrivateKey() {
 	try {
 		if (!auth.pki) {
 			throw Exception(EX_OPERATION);
-		} else if (!paths.privateKey) {
-			WH_LOG_WARNING("No private key file");
-		} else if (static_cast<PKI*>(auth.pki)->loadPrivateKey(
-				paths.privateKey)) {
-			WH_LOG_DEBUG("Private key loaded from %s", paths.privateKey);
-			return;
+		} else if (!paths.kemPrivateKey) {
+			WH_LOG_WARNING("No ML-KEM private key file");
+		} else if (static_cast<PQC*>(auth.pki)->loadKemPrivateKey(
+				paths.kemPrivateKey)) {
+			WH_LOG_DEBUG("ML-KEM private key loaded from %s",
+					paths.kemPrivateKey);
 		} else {
 			throw Exception(EX_SECURITY);
 		}
@@ -436,16 +468,54 @@ void Profile::loadPrivateKey() {
 	}
 }
 
-void Profile::loadPublicKey() {
+void Profile::loadKemPublicKey() {
 	try {
 		if (!auth.pki) {
 			throw Exception(EX_OPERATION);
-		} else if (!paths.publicKey) {
-			WH_LOG_WARNING("No public key file");
-		} else if (static_cast<PKI*>(auth.pki)->loadPublicKey(
-				paths.publicKey)) {
-			WH_LOG_DEBUG("Public key loaded from %s", paths.publicKey);
-			return;
+		} else if (!paths.kemPublicKey) {
+			WH_LOG_WARNING("No ML-KEM public key file");
+		} else if (static_cast<PQC*>(auth.pki)->loadKemPublicKey(
+				paths.kemPublicKey)) {
+			WH_LOG_DEBUG("ML-KEM public key loaded from %s",
+					paths.kemPublicKey);
+		} else {
+			throw Exception(EX_SECURITY);
+		}
+	} catch (const BaseException &e) {
+		WH_LOG_EXCEPTION(e);
+		throw;
+	}
+}
+
+void Profile::loadDsaPrivateKey() {
+	try {
+		if (!auth.pki) {
+			throw Exception(EX_OPERATION);
+		} else if (!paths.dsaPrivateKey) {
+			WH_LOG_WARNING("No ML-DSA private key file");
+		} else if (static_cast<PQC*>(auth.pki)->loadDsaPrivateKey(
+				paths.dsaPrivateKey)) {
+			WH_LOG_DEBUG("ML-DSA private key loaded from %s",
+					paths.dsaPrivateKey);
+		} else {
+			throw Exception(EX_SECURITY);
+		}
+	} catch (const BaseException &e) {
+		WH_LOG_EXCEPTION(e);
+		throw;
+	}
+}
+
+void Profile::loadDsaPublicKey() {
+	try {
+		if (!auth.pki) {
+			throw Exception(EX_OPERATION);
+		} else if (!paths.dsaPublicKey) {
+			WH_LOG_WARNING("No ML-DSA public key file");
+		} else if (static_cast<PQC*>(auth.pki)->loadDsaPublicKey(
+				paths.dsaPublicKey)) {
+			WH_LOG_DEBUG("ML-DSA public key loaded from %s",
+					paths.dsaPublicKey);
 		} else {
 			throw Exception(EX_SECURITY);
 		}

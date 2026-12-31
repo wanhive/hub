@@ -29,6 +29,7 @@
 #include "../base/ds/Encoding.h"
 #include "../util/Hosts.h"
 #include "../util/PKI.h"
+#include "../util/PQC.h"
 #include "../util/Verifier.h"
 #include <cinttypes>
 #include <cstring>
@@ -45,8 +46,9 @@ ConfigTool::~ConfigTool() {
 }
 
 void ConfigTool::execute() noexcept {
-	std::cout << "Select an option\n" << "1. Generate keys\n"
-			<< "2. Manage hosts\n" << "3. Generate verifier\n" << "::";
+	std::cout << "Select an option\n" << "1. Generate KEM keys\n"
+			<< "2. Generate DSA keys\n" << "3. Manage hosts\n"
+			<< "4. Generate verifier\n" << "::";
 
 	int mode;
 	std::cin >> mode;
@@ -57,12 +59,15 @@ void ConfigTool::execute() noexcept {
 	try {
 		switch (mode) {
 		case 1:
-			generateKeyPair();
+			generateKEM();
 			break;
 		case 2:
-			manageHosts();
+			generateDSA();
 			break;
 		case 3:
+			manageHosts();
+			break;
+		case 4:
 			generateVerifier();
 			break;
 		default:
@@ -75,7 +80,7 @@ void ConfigTool::execute() noexcept {
 	}
 }
 
-void ConfigTool::generateKeyPair() {
+void ConfigTool::generateKEM() {
 	char pkf[1024] { };
 	char skf[1024] { };
 	try {
@@ -91,9 +96,31 @@ void ConfigTool::generateKeyPair() {
 			return;
 		}
 
-		std::cout << "Generating " << PKI::KEY_LENGTH << " bit RSA keys"
-				<< std::endl;
-		PKI::generate(skf, pkf);
+		std::cout << "Generating ML-KEM keys" << std::endl;
+		PQC::generateKem(skf, pkf);
+	} catch (const BaseException &e) {
+		throw;
+	}
+}
+
+void ConfigTool::generateDSA() {
+	char pkf[1024] { };
+	char skf[1024] { };
+	try {
+		std::cout << "Public key file: ";
+		std::cin.ignore();
+		std::cin.getline(pkf, sizeof(pkf));
+		if (CommandLine::inputError()) {
+			return;
+		}
+		std::cout << "Private key file: ";
+		std::cin.getline(skf, sizeof(skf));
+		if (CommandLine::inputError()) {
+			return;
+		}
+
+		std::cout << "Generating ML-DSA keys" << std::endl;
+		PQC::generateDsa(skf, pkf);
 	} catch (const BaseException &e) {
 		throw;
 	}

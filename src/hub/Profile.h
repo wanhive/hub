@@ -141,8 +141,10 @@ private:
 	void loadSSL();
 	void loadHostsDatabase();
 	void loadHostsFile();
-	void loadPrivateKey();
-	void loadPublicKey();
+	void loadKemPrivateKey();
+	void loadKemPublicKey();
+	void loadDsaPrivateKey();
+	void loadDsaPublicKey();
 	void loadSSLRoot();
 	void loadSSLCertificate();
 	void loadSSLKey();
@@ -162,8 +164,10 @@ public:
 		CTX_OPTIONS, /**< Configuration data */
 		CTX_HOSTS_DB, /**< Hosts database */
 		CTX_HOSTS_FILE, /**< Hosts file */
-		CTX_PKI_PRIVATE, /**< Private key */
-		CTX_PKI_PUBLIC, /**< Public key */
+		CTX_KEM_PRIVATE, /**< ML-KEM private key */
+		CTX_KEM_PUBLIC, /**< ML-KEM public key */
+		CTX_DSA_PRIVATE, /**< ML-DSA private key */
+		CTX_DSA_PUBLIC, /**< ML-DSA public key */
 		CTX_SSL_ROOT, /**< Root CA certificate */
 		CTX_SSL_CERT, /**< SSL certificate */
 		CTX_SSL_PRIVATE /**< SSL private key */
@@ -188,8 +192,10 @@ private:
 		char *options { };
 		char *hostsDB { };
 		char *hostsFile { };
-		char *privateKey { };
-		char *publicKey { };
+		char *kemPrivateKey { };
+		char *kemPublicKey { };
+		char *dsaPrivateKey { };
+		char *dsaPublicKey { };
 		char *sslRoot { };
 		char *sslCertificate { };
 		char *sslKey { };

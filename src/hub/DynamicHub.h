@@ -78,7 +78,7 @@ private:
 	void clear() noexcept;
 	//-----------------------------------------------------------------
 private:
-	static constexpr unsigned int TRACKERS = 8;
+	static constexpr unsigned int TRACKERS = 10;
 	struct {
 		int context;
 		int id;

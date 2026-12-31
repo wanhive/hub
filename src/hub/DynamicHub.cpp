@@ -145,20 +145,36 @@ void DynamicHub::reload(unsigned int index) noexcept {
 				WH_LOG_WARNING("Hosts file has been ignored");
 			}
 			break;
-		case Profile::CTX_PKI_PRIVATE:
+		case Profile::CTX_KEM_PRIVATE:
 			if (tracker[index].id != -1) {
-				WH_LOG_INFO("Private key file has been modified");
-				Profile::refresh(Profile::CTX_PKI_PRIVATE);
+				WH_LOG_INFO("KEM private key file has been modified");
+				Profile::refresh(Profile::CTX_KEM_PRIVATE);
 			} else {
-				WH_LOG_WARNING("Private key file has been ignored");
+				WH_LOG_WARNING("KEM private key file has been ignored");
 			}
 			break;
-		case Profile::CTX_PKI_PUBLIC:
+		case Profile::CTX_KEM_PUBLIC:
 			if (tracker[index].id != -1) {
-				WH_LOG_INFO("Public key file has been modified");
-				Profile::refresh(Profile::CTX_PKI_PUBLIC);
+				WH_LOG_INFO("KEM public key file has been modified");
+				Profile::refresh(Profile::CTX_KEM_PUBLIC);
 			} else {
-				WH_LOG_WARNING("Public key file has been ignored");
+				WH_LOG_WARNING("KEM public key file has been ignored");
+			}
+			break;
+		case Profile::CTX_DSA_PRIVATE:
+			if (tracker[index].id != -1) {
+				WH_LOG_INFO("DSA private key file has been modified");
+				Profile::refresh(Profile::CTX_DSA_PRIVATE);
+			} else {
+				WH_LOG_WARNING("DSA private key file has been ignored");
+			}
+			break;
+		case Profile::CTX_DSA_PUBLIC:
+			if (tracker[index].id != -1) {
+				WH_LOG_INFO("DSA public key file has been modified");
+				Profile::refresh(Profile::CTX_DSA_PUBLIC);
+			} else {
+				WH_LOG_WARNING("DSA public key file has been ignored");
 			}
 			break;
 		case Profile::CTX_SSL_ROOT:
@@ -216,29 +232,39 @@ void DynamicHub::setup() {
 			tracker[2].context = Profile::CTX_HOSTS_FILE;
 		}
 
-		if (auto path = getPath(Profile::CTX_PKI_PRIVATE); path) {
+		if (auto path = getPath(Profile::CTX_KEM_PRIVATE); path) {
 			tracker[3].id = track(path, events);
-			tracker[3].context = Profile::CTX_PKI_PRIVATE;
+			tracker[3].context = Profile::CTX_KEM_PRIVATE;
 		}
 
-		if (auto path = getPath(Profile::CTX_PKI_PUBLIC); path) {
+		if (auto path = getPath(Profile::CTX_KEM_PUBLIC); path) {
 			tracker[4].id = track(path, events);
-			tracker[4].context = Profile::CTX_PKI_PUBLIC;
+			tracker[4].context = Profile::CTX_KEM_PUBLIC;
+		}
+
+		if (auto path = getPath(Profile::CTX_DSA_PRIVATE); path) {
+			tracker[5].id = track(path, events);
+			tracker[5].context = Profile::CTX_DSA_PRIVATE;
+		}
+
+		if (auto path = getPath(Profile::CTX_DSA_PUBLIC); path) {
+			tracker[6].id = track(path, events);
+			tracker[6].context = Profile::CTX_DSA_PUBLIC;
 		}
 
 		if (auto path = getPath(Profile::CTX_SSL_ROOT); path) {
-			tracker[5].id = track(path, events);
-			tracker[5].context = Profile::CTX_SSL_ROOT;
+			tracker[7].id = track(path, events);
+			tracker[7].context = Profile::CTX_SSL_ROOT;
 		}
 
 		if (auto path = getPath(Profile::CTX_SSL_CERT); path) {
-			tracker[6].id = track(path, events);
-			tracker[6].context = Profile::CTX_SSL_CERT;
+			tracker[8].id = track(path, events);
+			tracker[8].context = Profile::CTX_SSL_CERT;
 		}
 
 		if (auto path = getPath(Profile::CTX_SSL_PRIVATE); path) {
-			tracker[7].id = track(path, events);
-			tracker[7].context = Profile::CTX_SSL_PRIVATE;
+			tracker[9].id = track(path, events);
+			tracker[9].context = Profile::CTX_SSL_PRIVATE;
 		}
 
 	} catch (const BaseException &e) {
