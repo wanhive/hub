@@ -36,7 +36,7 @@ namespace wanhive {
  * File descriptor manager
  */
 class Descriptor: public State, private File {
-public:
+protected:
 	/**
 	 * Constructor: assigns an invalid file descriptor.
 	 */
@@ -50,7 +50,7 @@ public:
 	 * Destructor: closes the managed file descriptor.
 	 */
 	~Descriptor();
-	//-----------------------------------------------------------------
+public:
 	/**
 	 * Returns a unique identifier.
 	 * @return unique identifier

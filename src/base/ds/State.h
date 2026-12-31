@@ -24,6 +24,7 @@
 
 #ifndef WH_BASE_DS_STATE_H_
 #define WH_BASE_DS_STATE_H_
+#include "../common/NonCopyable.h"
 #include <cstdint>
 
 /*! @namespace wanhive */
@@ -31,8 +32,8 @@ namespace wanhive {
 /**
  * Basic state machine
  */
-class State {
-public:
+class State: private NonCopyable {
+protected:
 	/**
 	 * Default constructor: clears all the fields.
 	 */
@@ -41,7 +42,7 @@ public:
 	 * Destructor
 	 */
 	~State();
-	//-----------------------------------------------------------------
+public:
 	/**
 	 * Clears out all the fields except the mark (see State::setMarked()).
 	 */
