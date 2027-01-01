@@ -49,9 +49,10 @@ public:
 	 * @param header message header stored for every emitted frame
 	 * @param blob binary payload view to split (must outlive the transfer)
 	 * @param prefix optional prefix bytes placed before frame 0's chunk
-	 * @return true on success, false if inputs are invalid
+	 * @return packet count on success, 0 if inputs are invalid
 	 */
-	bool setup(MessageHeader header, Data blob, Data prefix = { }) noexcept;
+	unsigned int setup(MessageHeader header, Data blob,
+			Data prefix = { }) noexcept;
 	/**
 	 * Clears stored header, views, offset, and frame counter.
 	 */

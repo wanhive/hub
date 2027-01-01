@@ -36,30 +36,31 @@ Chunker::~Chunker() {
 
 }
 
-bool Chunker::setup(MessageHeader header, Data blob, Data prefix) noexcept {
+unsigned int Chunker::setup(MessageHeader header, Data blob,
+		Data prefix) noexcept {
 	reset();
 
 	if (!blob.base || !blob.length || blob.length > capacity
 			|| (prefix.length && !prefix.base)
 			|| (prefix.length > (2 * Hash::SIZE))) {
-		return false;
+		return 0;
 	}
 
 	const auto count = Chunk::packets(Message::MPS,
 			static_cast<unsigned int>(blob.length),
 			static_cast<unsigned int>(prefix.length));
-	if (!count) {
-		return false;
+
+	if (count) {
+		this->header = header;
+		this->blob = blob;
+		this->prefix = prefix;
 	}
 
-	this->header = header;
-	this->blob = blob;
-	this->prefix = prefix;
-	return true;
+	return count;
 }
 
 void Chunker::reset() noexcept {
-	header = MessageHeader { };
+	header.clear();
 	blob = Data { };
 	prefix = Data { };
 	offset = 0;
