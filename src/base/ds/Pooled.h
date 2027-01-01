@@ -26,7 +26,6 @@
 #define WH_BASE_DS_POOLED_H_
 #include "MemoryPool.h"
 #include "../common/Exception.h"
-#include "../common/NonCopyable.h"
 #include <cstddef>
 
 /*! @namespace wanhive */
@@ -35,8 +34,8 @@ namespace wanhive {
  * Object pool.
  * @tparam X storage type
  */
-template<typename X> class Pooled: private NonCopyable {
-protected:
+template<typename X> class Pooled {
+public:
 	/**
 	 * Constructor: prevents dynamic array creation.
 	 * @param c ignored
@@ -46,7 +45,6 @@ protected:
 	 * Destructor
 	 */
 	~Pooled() = default;
-public:
 	/**
 	 * Initializes the object pool.
 	 * @param count number of objects
